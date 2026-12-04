@@ -1,0 +1,40 @@
+{
+  "data_version": 2,
+  "command_timeout": 5,
+  "templates_folder": "99_Meta/Templates",
+  "templates_pairs": [],
+  "trigger_on_file_creation_mode": "folder",
+  "only_trigger_for_matching_files": false,
+  "auto_jump_to_cursor": false,
+  "jump_to_cursor_after_file_name": false,
+  "shell_path": "",
+  "user_scripts_folder": "",
+  "folder_templates": [
+    {
+      "folder": "04_Daily",
+      "template": "99_Meta/Templates/tpl-daily.md"
+    }
+  ],
+  "file_templates": [],
+  "syntax_highlighting": true,
+  "syntax_highlighting_mobile": false,
+  "enabled_templates_hotkeys": [],
+  "startup_templates": [
+    "99_Meta/Templates/startup-lifeos.md"
+  ],
+  "intellisense_render": "1",
+  "ignore_folders_on_creation": [
+    {
+      "folder": "99_Meta/Templates"
+    },
+    {
+      "folder": "03_Resources"
+    },
+    {
+      "folder": "03_Knowledge"
+    },
+    {
+      "folder": "04_Daily/Archive"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+# Obsidian: эфемерные конфиги и кэши
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/graph.json
+.obsidian/cache
+.obsidian*/plugins/*/data.json.bak
+.obsidian*/plugins/**/cache/
+.obsidian*/plugins/**/*.log
+.obsidian/plugins/*/main.js
+.obsidian/plugins/*/manifest.json
+.obsidian/plugins/*/styles.css
+
+# Корзина и Syncthing
+.trash/
+.stfolder/
+.stversions/
+.stignore
+*.sync-conflict-*
+
+# Тяжёлые вложения и бинарные медиа/архивы
+99_Meta/Attachments/Heavy/*
+!99_Meta/Attachments/Heavy/.gitkeep
+*.zip
+*.7z
+*.rar
+*.tar
+*.gz
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.iso
+
+# Временные файлы и системный мусор ОС
+Thumbs.db
+desktop.ini
+.DS_Store
+ehthumbs.db
+~$*
+*.tmp
+*.bak
+*.swp
+*~

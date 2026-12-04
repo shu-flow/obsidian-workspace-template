@@ -1,0 +1,234 @@
+/* ==========================================================================
+   LifeOS Typography — Cyrillic Variable Fonts & Grayscale AA Compensation
+   Obsidian 1.15.1 (Windows 11, 1920x1080 100%, Default Dark)
+   ========================================================================== */
+
+/* #region 1: Font Stack, Rendering & Micro-Shadow Tokens */
+body.theme-dark {
+  /* Native Obsidian font cascade (local Variable fonts) */
+  --font-interface-override: "IBM Plex Sans Var", "IBM Plex Sans", "Segoe UI", sans-serif;
+  --font-text-override: "IBM Plex Sans Var", "IBM Plex Sans", "Segoe UI", sans-serif;
+  --font-monospace-override: "IBM Plex Mono Var", "IBM Plex Mono", "Cascadia Mono", monospace;
+  --font-interface: var(--font-interface-override);
+  --font-text: var(--font-text-override);
+  --font-monospace: var(--font-monospace-override);
+
+  /* True italics and continuous wght axis on both Variable families */
+  font-synthesis: none;
+
+  /* Working notes baseline (calibrated for IBM Plex Sans x-height 0.516 at 1080p) */
+  --font-text-size: 15px;
+  --line-height-normal: 1.6;
+  --bold-weight: 660;
+  --inline-title-size: 26px;
+  --inline-title-weight: 680;
+  --inline-title-line-height: 1.24;
+  --inline-title-color: var(--text-normal);
+  --h1-size: 22px;
+  --h1-weight: 650;
+  --h1-line-height: 1.28;
+  --h1-color: var(--text-normal);
+  --h2-size: 18px;
+  --h2-weight: 620;
+  --h2-line-height: 1.32;
+  --h2-color: var(--text-normal);
+  --h3-size: 15.5px;
+  --h3-weight: 600;
+  --h3-line-height: 1.38;
+  --h3-color: var(--text-normal);
+  --h4-size: 15px;
+  --h4-weight: 580;
+  --h5-size: 14px;
+  --h5-weight: 580;
+  --h6-size: 13px;
+  --h6-weight: 580;
+  --code-size: 13.5px;
+  --metadata-label-font-size: 12.5px;
+  --metadata-input-font-size: 13px;
+  --metadata-label-font-weight: 500;
+  --metadata-input-font-weight: 480;
+
+  /* Single-layer micro-shadows over frosted glass */
+  --lifeos-text-shadow-body: 0 1px 1px rgba(8, 10, 18, 0.50);
+  --lifeos-text-shadow-heading: 0 1px 2px rgba(8, 10, 18, 0.72);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  body.theme-dark {
+    --lifeos-text-shadow-body: none;
+    --lifeos-text-shadow-heading: none;
+  }
+}
+/* #endregion */
+
+/* #region 2: Text Micro-Shadow on Glass Chrome & Tabular Numerals */
+body.theme-dark :is(
+  .workspace-split.mod-left-split,
+  .workspace-split.mod-right-split,
+  .status-bar,
+  .view-header,
+  .workspace-tab-header-inner-title,
+  .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"]
+) {
+  text-shadow: var(--lifeos-text-shadow-body);
+}
+
+body.theme-dark .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] :is(
+  code,
+  pre,
+  .cm-inline-code,
+  .HyperMD-codeblock,
+  input,
+  textarea,
+  select
+) {
+  text-shadow: none;
+}
+
+body.theme-dark :is(
+  .status-bar,
+  .tree-item-flair,
+  .metadata-container,
+  .bases-view[data-view-type="table"],
+  .lifeos-date-value,
+  .lifeos-cal-year-btn,
+  .lifeos-cal-day,
+  .lifeos-cal-year-item,
+  .lifeos-modal-hint
+) {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+/* #endregion */
+
+/* #region 3: Working Notes Mode (Live Preview & Reading View, excluding .home-bento) */
+body.theme-dark .markdown-preview-view:not(.home-bento) .markdown-preview-sizer,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .cm-scroller {
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1.6;
+  letter-spacing: 0.004em;
+}
+
+body.theme-dark .workspace-leaf-content[data-type="markdown"]:not(:has(.home-bento)) .inline-title {
+  font-size: var(--inline-title-size);
+  font-weight: var(--inline-title-weight);
+  line-height: var(--inline-title-line-height);
+  letter-spacing: -0.014em;
+  text-shadow: var(--lifeos-text-shadow-heading);
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) :is(h1, h2, h3, h4, h5, h6),
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) :is(
+  .HyperMD-header-1,
+  .HyperMD-header-2,
+  .HyperMD-header-3,
+  .HyperMD-header-4,
+  .HyperMD-header-5,
+  .HyperMD-header-6
+) {
+  text-shadow: var(--lifeos-text-shadow-heading);
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) h1,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-header-1 {
+  letter-spacing: -0.012em;
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) h2,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-header-2 {
+  letter-spacing: -0.008em;
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) h3,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-header-3 {
+  letter-spacing: -0.002em;
+}
+
+/* Lists & completed tasks */
+body.theme-dark .markdown-preview-view:not(.home-bento) :is(ul, ol) li,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-list-line {
+  font-size: 14.5px;
+  line-height: 1.55;
+  letter-spacing: 0.005em;
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item.is-checked,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-task-line[data-task="x"],
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-task-line[data-task="X"] {
+  color: var(--checklist-done-color);
+}
+
+/* Properties block & frontmatter */
+body.theme-dark .metadata-container .metadata-properties-title {
+  font-size: 12.5px;
+  font-weight: 560;
+  letter-spacing: 0.01em;
+}
+
+body.theme-dark .metadata-container .metadata-property-key-input {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+body.theme-dark .metadata-container .metadata-property-value,
+body.theme-dark .metadata-container .metadata-property-value :is(
+  input,
+  .multi-select-pill,
+  .metadata-link-inner
+) {
+  font-size: 13px;
+  font-weight: 480;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+body.theme-dark .metadata-container .metadata-property:is(
+  [data-property-key="created"],
+  [data-property-key="date"],
+  [data-property-key="due"],
+  [data-property-key="captured"],
+  [data-property-key="published"],
+  [data-property-key="tasks_done"],
+  [data-property-key="tasks_total"],
+  [data-property-key="tasks_uncompleted"]
+) .metadata-property-value,
+body.theme-dark .metadata-container .metadata-input-number,
+body.theme-dark .metadata-container .metadata-property-value input[type="date"] {
+  font-family: var(--font-monospace);
+  font-size: 12.5px;
+  font-weight: 480;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6 .cm-hmd-frontmatter {
+  font-family: var(--font-monospace);
+  font-size: 13px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Inline code & code blocks */
+body.theme-dark .markdown-preview-view :not(pre) > code,
+body.theme-dark .markdown-source-view.mod-cm6 .cm-inline-code {
+  font-family: var(--font-monospace);
+  font-size: 13.5px;
+  font-weight: 450;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+body.theme-dark .markdown-preview-view pre > code,
+body.theme-dark .markdown-source-view.mod-cm6 .HyperMD-codeblock {
+  font-family: var(--font-monospace);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.55;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+/* #endregion */

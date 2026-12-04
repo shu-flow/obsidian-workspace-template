@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "0.1.0",
+  "name": "Resource — YouTube",
+  "behavior": "create",
+  "noteNameFormat": "{{date|date:\"YYYY-MM-DD\"}} {{title|safe_name}}",
+  "path": "03_Resources",
+  "triggers": [
+    "https://www.youtube.com/watch",
+    "https://youtu.be/",
+    "https://m.youtube.com/watch"
+  ],
+  "properties": [
+    { "name": "type", "value": "video", "type": "text" },
+    { "name": "title", "value": "{{title}}", "type": "text" },
+    { "name": "status", "value": "Inbox", "type": "text" },
+    { "name": "area", "value": "", "type": "text" },
+    { "name": "author", "value": "{{author}}", "type": "text" },
+    { "name": "site", "value": "YouTube", "type": "text" },
+    { "name": "source", "value": "{{url}}", "type": "text" },
+    { "name": "published", "value": "{{published|date:\"YYYY-MM-DD\"}}", "type": "date" },
+    { "name": "created", "value": "{{date|date:\"YYYY-MM-DD\"}}", "type": "date" },
+    { "name": "tags", "value": "clipping, video", "type": "multitext" },
+    { "name": "cssclasses", "value": "note-resource", "type": "multitext" }
+  ],
+  "noteContentFormat": "![]({{url}})\n\n{% if selection %}> [!quote] Выделение\n{{selection|blockquote}}\n\n{% endif %}## Заметки\n\n- \n\n> [!note|transcript]- Транскрипт\n> "
+}

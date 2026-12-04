@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" width="640" height="280" role="img" aria-label="Хобби">
+  <defs>
+    <linearGradient id="bg-hobby" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1d110d"/>
+      <stop offset="100%" stop-color="#382018"/>
+    </linearGradient>
+    <radialGradient id="glow-hobby" cx="74%" cy="36%" r="54%">
+      <stop offset="0%" stop-color="#fe8863" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#fe8863" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="280" fill="url(#bg-hobby)"/>
+  <rect width="640" height="280" fill="url(#glow-hobby)"/>
+  <g stroke="#fe8863" stroke-width="2" fill="none">
+    <ellipse cx="486" cy="136" rx="84" ry="34" transform="rotate(-24 486 136)" stroke-opacity="0.62"/>
+    <ellipse cx="486" cy="136" rx="84" ry="34" transform="rotate(24 486 136)" stroke-opacity="0.45"/>
+    <circle cx="486" cy="136" r="24" stroke-opacity="0.82"/>
+  </g>
+  <circle cx="486" cy="136" r="6" fill="#fe8863"/>
+  <circle cx="554" cy="106" r="4" fill="#fe8863"/>
+  <text x="44" y="132" fill="#fff3ed" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="25" font-weight="700" letter-spacing="2">ХОББИ</text>
+  <text x="44" y="162" fill="#fe8863" font-family="ui-monospace, monospace" font-size="12.5" letter-spacing="1.2">ИДЕИ · ЭСТЕТИКА · ОТДЫХ</text>
+</svg>

@@ -1,0 +1,1055 @@
+/* ==========================================================================
+   LifeOS Bases — Clean Embedded Cards, Formula Pills & Unified Tables
+   Obsidian 1.15.1 (Home Bento + Notes + Area Hubs + Standalone .base)
+   ========================================================================== */
+
+@property --los-row-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #a9b1d6;
+}
+
+/* #region 1: Hide Embedded Toolbar (.home-bento & |no-toolbar) */
+:is(.home-bento .bases-embed, .bases-embed[alt~="no-toolbar"]) {
+  --bases-header-height: 0px;
+  --bases-header-border-width: 0;
+  --bases-embed-border-width: 0px;
+  --bases-embed-border-radius: 0px;
+}
+
+:is(.home-bento .bases-embed, .bases-embed[alt~="no-toolbar"]) .bases-header {
+  display: none;
+}
+/* #endregion */
+
+/* #region 2: Active Cards — Clean Glass, No Labels, 2-Line Title */
+.home-bento .bases-view[data-view-type="cards"],
+.bases-view[data-view-name="Active Cards"] {
+  --bases-cards-container-background: transparent;
+  --bases-cards-background: rgba(255, 255, 255, 0.045);
+  --bases-cards-cover-background: rgba(22, 22, 30, 0.65);
+  --bases-cards-group-padding: 2px;
+  --bases-cards-line-height: 22px;
+  --bases-cards-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --bases-cards-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.bases-view[data-view-name="Active Cards"] .bases-cards-label {
+  display: none;
+}
+
+:is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bases-cards-item {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background-color: var(--bases-cards-background);
+  overflow: visible;
+  gap: 6px;
+  padding-bottom: 10px;
+  transition:
+    transform 180ms var(--ease-ui),
+    border-color 180ms var(--ease-ui),
+    background-color 180ms var(--ease-ui);
+}
+
+:is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bases-cards-item::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 12px 26px -8px rgba(4, 6, 14, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  opacity: 0;
+  transition: opacity 180ms var(--ease-ui);
+}
+
+:is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bases-cards-cover {
+  border-radius: 9px 9px 0 0;
+  overflow: hidden;
+}
+
+:is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bases-cards-property:is(.mod-title, [data-property="formula.card_title"]) .bases-cards-line {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13.5px;
+  font-weight: 560;
+  line-height: 1.32;
+  height: 2.64em;
+  letter-spacing: 0.004em;
+  word-break: normal;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  color: var(--text-normal);
+  text-shadow: var(--lifeos-text-shadow-heading);
+}
+
+.bases-view[data-view-name="Active Cards"] .bases-cards-property:is(
+  [data-property^="formula.packed"],
+  [data-property="formula.progress_bar"]
+) .bases-cards-line {
+  overflow: visible;
+  width: 100%;
+}
+/* #endregion */
+
+/* #region 3: Formula HTML Components (Projects.base Row & Progress Bar) */
+.bh-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  flex-wrap: nowrap;
+}
+
+.bh-prog {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.bh-prog-track {
+  flex: 1 1 auto;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.bh-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-blue);
+}
+
+.bh-prog-fill.is-low {
+  background: color-mix(in oklch, var(--color-blue) 75%, var(--color-cyan));
+}
+
+.bh-prog-fill.is-mid {
+  background: var(--color-blue);
+}
+
+.bh-prog-fill.is-high {
+  background: var(--color-green);
+}
+
+.bh-prog-fill.is-sphere {
+  background: var(--note-accent, var(--sphere-tech));
+}
+
+.bh-prog-val {
+  flex: 0 0 auto;
+  font-family: var(--font-monospace);
+  font-size: 11.5px;
+  font-weight: 520;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  white-space: nowrap;
+}
+/* #endregion */
+
+/* #region 4: Opt-in |auto-grid for 2-4 Project Cards */
+.bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-container {
+  height: auto !important;
+  min-height: 0 !important;
+  position: relative;
+}
+
+.bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]):not(:empty) {
+  position: static !important;
+  top: auto !important;
+  inset-inline-start: auto !important;
+  inset-inline-end: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)) !important;
+  gap: 12px !important;
+  padding: 2px 2px 4px 2px !important;
+}
+
+.bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]) > .bases-cards-item:not([style*="z-index: -1"]) {
+  position: relative !important;
+  top: auto !important;
+  inset-inline-start: auto !important;
+  transform: none !important;
+  width: 100% !important;
+  height: auto !important;
+  overflow: visible !important;
+  contain: layout style !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 0 10px 0 !important;
+  gap: 6px !important;
+}
+
+.bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]) .bases-cards-cover {
+  position: static !important;
+  top: auto !important;
+  inset-inline: auto !important;
+  width: 100% !important;
+  height: 80px !important;
+  min-height: 80px !important;
+  border-radius: 9px 9px 0 0 !important;
+  overflow: hidden !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  margin-bottom: 4px !important;
+  flex: 0 0 auto !important;
+}
+
+@media (hover: hover) {
+  :is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bases-cards-item:hover,
+  .bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]) > .bases-cards-item:not([style*="z-index: -1"]):hover {
+    transform: translateY(-2px) !important;
+    border-color: rgba(122, 162, 247, 0.38);
+    background-color: rgba(255, 255, 255, 0.07);
+  }
+
+  :is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bases-cards-item:hover::after {
+    opacity: 1;
+  }
+}
+
+.bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]) .bases-cards-property {
+  position: static !important;
+  top: auto !important;
+  inset-inline-start: auto !important;
+  inset-inline-end: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+}
+/* #endregion */
+
+/* #region 5: Unified Production Bases Table Architecture (.bases-view[data-view-type="table"]) */
+
+/* 5.1 Strip outer embed framing for table views (single frame lives on .bases-view) */
+.bases-embed:has(.bases-view[data-view-type="table"]) {
+  --bases-embed-border-width: 0px;
+  --bases-embed-border-radius: 0px;
+  border: none !important;
+  background: transparent;
+  overflow: visible;
+}
+
+:is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento):not(.area-hub) .bases-embed:has(.bases-view[data-view-type="table"]) {
+  margin-block: 10px 18px;
+}
+
+/* 5.2 Base optical profile (raised: Area hubs, note sheets, standalone .base) */
+.bases-view[data-view-type="table"] {
+  --bases-embed-border-width: 0px;
+  --bases-table-container-border-width: 0px;
+  --bases-table-container-border-radius: 0px;
+  --bases-table-column-border-width: 0px;
+  --bases-table-row-border-width: 0px;
+  --bases-table-border-color: transparent;
+  --bases-table-header-background: transparent;
+  --bases-table-header-color: var(--text-muted);
+  --bases-table-header-icon-display: none;
+  --bases-table-header-weight: 500;
+  --bases-table-text-size: 12.5px;
+  --bases-table-row-background-hover: transparent;
+  --link-color: var(--text-normal);
+  --link-color-hover: var(--text-normal);
+  --link-decoration: none;
+  --link-decoration-hover: underline;
+
+  --los-tbl-surface: #151724;
+  --los-tbl-border: rgba(169, 177, 214, 0.11);
+  --los-tbl-divider: rgba(169, 177, 214, 0.09);
+  --los-tbl-specular: rgba(255, 255, 255, 0.12);
+  --los-tbl-shadow: 0 6px 20px -6px rgba(6, 8, 16, 0.52);
+  --los-tbl-zebra: rgba(255, 255, 255, 0.028);
+
+  width: 100% !important;
+  height: auto;
+  flex: 0 0 auto;
+  border: 1px solid var(--los-tbl-border);
+  border-radius: 8px;
+  overflow: clip;
+  background-color: var(--los-tbl-surface);
+  box-shadow:
+    inset 0 1px 0 var(--los-tbl-specular),
+    var(--los-tbl-shadow);
+  box-sizing: border-box;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* 5.3 Home Bento optical profile (recessed inside glass bento cards, 0 nested blur) */
+.home-bento .bases-view[data-view-type="table"],
+.markdown-preview-view.home-bento .callout[data-callout^="bento-"] > .callout-content .bases-embed > .bases-view[data-view-type="table"] {
+  --los-tbl-surface: rgba(19, 21, 33, 0.44);
+  --los-tbl-border: rgba(169, 177, 214, 0.09);
+  --los-tbl-divider: rgba(169, 177, 214, 0.075);
+  --los-tbl-specular: rgba(255, 255, 255, 0.09);
+  --los-tbl-shadow: inset 0 1px 6px rgba(6, 8, 16, 0.35);
+  --los-tbl-zebra: rgba(255, 255, 255, 0.022);
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  max-height: 100%;
+  min-height: 0;
+  overflow: clip;
+}
+
+.home-bento .bases-view[data-view-type="table"] > .bases-table-container {
+  flex: 0 1 auto;
+  min-height: 30px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+/* 5.4 Full-width 100% geometry & reset of absolute cell positioning (Obsidian 1.15.1 DOM) */
+.bases-view[data-view-type="table"] :is(.bases-table-container, .bases-table) {
+  border: none !important;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Preserve engine inline height on .bases-table-container and .bases-tbody */
+.bases-view[data-view-type="table"] .bases-table-container {
+  min-height: 30px;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+.workspace-leaf-content[data-type="bases"] .bases-view[data-view-type="table"] .bases-table-container {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.bases-view[data-view-type="table"] .bases-table-container::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.bases-view[data-view-type="table"] :is(
+  .bases-thead,
+  .bases-table-container,
+  .bases-table,
+  .bases-tbody,
+  .bases-thead > .bases-tr,
+  .bases-tbody > .bases-tr
+) {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+}
+
+/* Keep native position: absolute and inline top on .bases-tbody > .bases-tr */
+.bases-view[data-view-type="table"] :is(.bases-thead, .bases-tbody) > .bases-tr {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch;
+  left: 0;
+  right: 0;
+}
+
+.bases-view[data-view-type="table"] .bases-tr > .bases-td {
+  position: static !important;
+  inset-inline-start: auto !important;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0;
+  margin: 0;
+}
+
+/* Fluid 1st column + native inline widths on columns 2..N for pixel-exact header/body sync */
+.bases-view[data-view-type="table"] .bases-tr > .bases-td:first-child {
+  flex: 1 1 0% !important;
+  width: auto !important;
+  min-width: 150px !important;
+  max-width: none !important;
+}
+
+.bases-view[data-view-type="table"] .bases-tr > .bases-td:not(:first-child) {
+  flex: 0 0 auto !important;
+  border-inline-start: 1px solid var(--los-tbl-divider) !important;
+}
+
+.bases-view[data-view-type="table"] :is(
+  .bases-table-active-cell,
+  .bases-table-header-resizer,
+  .bases-table-column-resizer
+) {
+  display: none;
+}
+
+.bases-view[data-view-type="table"] .bases-tbody > .bases-tr > .bases-td:is(:focus-within, .is-active) {
+  box-shadow: inset 0 0 0 1.5px var(--lo-focus-ring, var(--sphere-tech)) !important;
+}
+
+/* 5.5 Table header gradient & typography */
+.bases-view[data-view-type="table"] .bases-thead {
+  background-color: var(--los-tbl-surface);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0.015) 100%
+  );
+  border-bottom: 1px solid var(--los-tbl-border) !important;
+}
+
+.bases-view[data-view-type="table"] .bases-thead .bases-table-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  height: 100%;
+  padding-inline: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+  text-align: left;
+  color: var(--text-muted);
+}
+
+.home-bento .bases-view[data-view-type="table"] .bases-thead :is(
+  .bases-table-header-icon,
+  .bases-table-header-sort
+) {
+  display: none !important;
+}
+
+.home-bento .bases-view[data-view-type="table"] .bases-thead .bases-table-header {
+  padding: 0 8px !important;
+  gap: 0 !important;
+}
+
+.home-bento .bases-view[data-view-type="table"] .bases-thead .bases-table-header-label {
+  width: 100%;
+  max-width: 100%;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 0 !important;
+}
+
+.bases-view[data-view-type="table"] .bases-thead .bases-table-header-label {
+  justify-content: flex-start;
+  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.bases-view[data-view-type="table"] .bases-thead .bases-table-header-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+  color: var(--text-muted);
+  text-shadow: var(--lifeos-text-shadow-body);
+}
+
+/* 5.6 Tiled zebra on .bases-tbody & row hover with 2px sphere accent stroke */
+.bases-view[data-view-type="table"] .bases-tbody {
+  margin-bottom: -1px;
+  background-color: transparent;
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0 50%,
+    var(--los-tbl-zebra) 50% 100%
+  );
+  background-size: 100% calc(var(--bases-table-row-height, 30px) * 2);
+  background-repeat: repeat-y;
+  background-position: 0 0;
+}
+
+.bases-view[data-view-type="table"] .bases-tbody > .bases-tr {
+  --los-row-accent: var(--note-accent, var(--sphere-tech));
+  border-bottom: 1px solid var(--los-tbl-divider) !important;
+  background-color: transparent;
+  box-shadow: inset 2px 0 0 transparent;
+  transition:
+    background-color 105ms ease-out,
+    box-shadow 105ms ease-out;
+}
+
+.bases-view[data-view-type="table"] .bases-tbody > .bases-tr:has([data-sphere="tech"]) {
+  --los-row-accent: var(--sphere-tech);
+}
+
+.bases-view[data-view-type="table"] .bases-tbody > .bases-tr:has([data-sphere="career"]) {
+  --los-row-accent: var(--sphere-career);
+}
+
+.bases-view[data-view-type="table"] .bases-tbody > .bases-tr:has([data-sphere="study"]) {
+  --los-row-accent: var(--sphere-study);
+}
+
+.bases-view[data-view-type="table"] .bases-tbody > .bases-tr:has([data-sphere="health"]) {
+  --los-row-accent: var(--sphere-health);
+}
+
+.bases-view[data-view-type="table"] .bases-tbody > .bases-tr:has([data-sphere="hobby"]) {
+  --los-row-accent: var(--sphere-hobby);
+}
+
+.bases-view[data-view-type="table"] .bases-tbody > .bases-tr:has([data-sphere="life"]) {
+  --los-row-accent: var(--sphere-life);
+}
+
+.bases-view[data-view-type="table"] .bases-tbody > .bases-tr:has([data-due="overdue"]) {
+  --los-row-accent: var(--due-overdue);
+  background-color: color-mix(in oklch, var(--due-overdue) 6%, transparent);
+  box-shadow: inset 2px 0 0 color-mix(in oklch, var(--due-overdue) 48%, transparent);
+}
+
+@media (hover: hover) {
+  .bases-view[data-view-type="table"] .bases-tbody > .bases-tr:hover {
+    background-color: color-mix(in oklch, var(--los-row-accent) 7%, rgba(255, 255, 255, 0.03));
+    box-shadow: inset 2px 0 0 var(--los-row-accent);
+  }
+
+  .bases-view[data-view-type="table"] .bases-tbody > .bases-tr:has([data-due="overdue"]):hover {
+    background-color: color-mix(in oklch, var(--due-overdue) 11%, rgba(255, 255, 255, 0.02));
+    box-shadow: inset 2px 0 0 var(--due-overdue);
+  }
+}
+
+/* 5.7 Cell typography, guaranteed ellipsis in 1st column & left-aligned monospace numbers/dates */
+.bases-view[data-view-type="table"] .bases-tbody .bases-td,
+.bases-view[data-view-type="table"] .bases-tbody .bases-td :is(.bases-rendered-value, a) {
+  font-size: 12.5px;
+  font-weight: 480;
+  line-height: 1.35;
+  letter-spacing: 0.006em;
+  text-shadow: var(--lifeos-text-shadow-body);
+}
+
+.bases-view[data-view-type="table"] .bases-tbody .bases-td:first-child > .bases-table-cell {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0 !important;
+  height: 100%;
+  padding-inline: 10px 12px !important;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-align: left;
+}
+
+.bases-view[data-view-type="table"] .bases-tbody .bases-td:first-child > .bases-table-cell :is(
+  .bases-rendered-value,
+  .metadata-link,
+  .metadata-link-inner,
+  .value-list-element,
+  span.internal-link,
+  a.internal-link
+) {
+  display: block !important;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.bases-view[data-view-type="table"] .bases-tbody .bases-td:not(:first-child) > .bases-table-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 100%;
+  padding-inline: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-align: left;
+}
+
+body.theme-dark .bases-view[data-view-type="table"] .bases-tbody .bases-td:not(:first-child):not(:has(.lo-badge, .bh-prog)) .bases-rendered-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.theme-dark .bases-view[data-view-type="table"] .bases-tbody .bases-td:not([data-property="note.area"]) :is(a.internal-link, span.internal-link, .metadata-link, .metadata-link-inner) {
+  color: var(--text-normal);
+  text-decoration: none;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  padding-block: 1px;
+}
+
+body.theme-dark .bases-view[data-view-type="table"] .bases-tbody .bases-tr:hover .bases-td:not([data-property="note.area"]) :is(a.internal-link, span.internal-link, .metadata-link, .metadata-link-inner),
+body.theme-dark .bases-view[data-view-type="table"] .bases-tbody .bases-td:not([data-property="note.area"]) :is(a.internal-link, span.internal-link, .metadata-link, .metadata-link-inner):hover {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, var(--los-row-accent) 70%, transparent);
+}
+
+:is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bases-cards-property[data-property="formula.card_title"] a.internal-link {
+  color: var(--text-normal);
+  text-decoration: none;
+}
+
+.bases-view[data-view-type="table"] .bases-tbody .bases-td:is(
+  [data-property="formula.updated_short"],
+  [data-property="formula.days_in_inbox"],
+  [data-property="formula.captured_short"],
+  [data-property="note.created"],
+  [data-property="note.due"],
+  [data-property="note.date"],
+  [data-property="note.captured"],
+  [data-property="note.published"],
+  [data-property="note.tasks_done"],
+  [data-property="note.tasks_total"],
+  [data-property="note.tasks_uncompleted"],
+  [data-property="file.mtime"],
+  [data-property="file.ctime"]
+),
+.bases-view[data-view-type="table"] .bases-table-summary-cell {
+  font-family: var(--font-monospace);
+  font-size: 12px;
+  font-weight: 480;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.bases-view[data-view-type="table"] .bases-tbody .bases-td:is(
+  [data-property="formula.updated_short"],
+  [data-property="formula.days_in_inbox"],
+  [data-property="formula.captured_short"],
+  [data-property="note.created"],
+  [data-property="note.due"],
+  [data-property="note.date"],
+  [data-property="note.captured"],
+  [data-property="note.published"],
+  [data-property="note.tasks_done"],
+  [data-property="note.tasks_total"],
+  [data-property="note.tasks_uncompleted"],
+  [data-property="file.mtime"],
+  [data-property="file.ctime"]
+) > .bases-table-cell {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.bases-view[data-view-type="table"] .bases-tbody .bases-td:is(
+  [data-property="formula.updated_short"],
+  [data-property="formula.days_in_inbox"],
+  [data-property="formula.captured_short"],
+  [data-property="note.created"],
+  [data-property="note.due"],
+  [data-property="note.date"],
+  [data-property="note.captured"],
+  [data-property="note.published"],
+  [data-property="note.tasks_done"],
+  [data-property="note.tasks_total"],
+  [data-property="note.tasks_uncompleted"],
+  [data-property="file.mtime"],
+  [data-property="file.ctime"]
+) :is(.bases-rendered-value, input) {
+  text-align: left;
+  margin-inline-start: 0;
+}
+
+/* Locale-independent replacement of empty Bases cell ("Нет значения" / "No value") */
+body.theme-dark .bases-view[data-view-type="table"] .bases-tbody .bases-td :is(
+  input,
+  textarea,
+  .metadata-input-text,
+  .metadata-input-number,
+  .multi-select-input
+)::placeholder {
+  color: var(--text-faint);
+  opacity: 1;
+}
+
+body.theme-dark .bases-view[data-view-type="table"] .bases-tbody .bases-td :is(
+  .metadata-input-longtext,
+  .multi-select-input,
+  [data-placeholder]
+):empty::before {
+  content: "—";
+  color: var(--text-faint);
+  opacity: 0.65;
+}
+
+body.theme-dark .bases-view[data-view-type="table"] .bases-tbody .bases-td .value-empty {
+  font-size: 0;
+  line-height: 0;
+  color: transparent;
+}
+
+body.theme-dark .bases-view[data-view-type="table"] .bases-tbody .bases-td .value-empty::after {
+  content: "—";
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--text-faint);
+  opacity: 0.65;
+}
+
+/* Obsidian 1.15.1 Reading View grouped table collapse indicator fix */
+.markdown-preview-view .bases-view[data-view-type="table"] .bases-group-heading .collapse-indicator {
+  position: static;
+}
+
+/* 5.8 Safe Empty State (keeps .bases-table-container visible for ResizeObserver) */
+@keyframes lo-empty-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+  .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
+) {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+  .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
+) > .bases-thead {
+  height: 0 !important;
+  min-height: 0;
+  opacity: 0;
+  border: 0 !important;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+  .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
+) .bases-tbody {
+  margin-bottom: 0;
+  background-image: none;
+}
+
+.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+  .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
+) > .bases-table-container {
+  min-height: 44px;
+}
+
+.home-bento .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+  .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
+) > .bases-table-container {
+  padding: 0;
+  margin: 0;
+  min-height: 40px;
+}
+
+.bases-view[data-view-type="table"] > .bases-table-container:empty::after,
+.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+  .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
+) > .bases-table-container::after {
+  content: "Записей пока нет";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1px dashed var(--lifeos-border-strong);
+  background-color: color-mix(in oklch, var(--lifeos-bg-elev) 24%, transparent);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 480;
+  line-height: 1.38;
+  animation: lo-empty-in 180ms var(--ease-ui) 140ms both;
+}
+
+/* Cards view calm empty state (ignores hidden z-index: -1 measurement cards) */
+.home-bento .bases-embed .bases-view[data-view-type="cards"]:not(
+  :has(.bases-cards-group:not([style*="z-index: -1"]) .bases-cards-item:not([style*="z-index: -1"]))
+) .bases-cards-container {
+  padding: 0;
+  margin: 0;
+}
+
+.bases-embed .bases-view[data-view-type="cards"]:not(
+  :has(.bases-cards-group:not([style*="z-index: -1"]) .bases-cards-item:not([style*="z-index: -1"]))
+)::after {
+  content: "Записей пока нет";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1px dashed var(--lifeos-border-strong);
+  background-color: color-mix(in oklch, var(--lifeos-bg-elev) 24%, transparent);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 480;
+  line-height: 1.38;
+  animation: lo-empty-in 180ms var(--ease-ui) 140ms both;
+}
+
+.home-bento .bases-view[data-view-type="table"] > .bases-table-container:empty::after,
+.home-bento .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+  .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
+) > .bases-table-container::after,
+.home-bento .bases-embed .bases-view[data-view-type="cards"]:not(
+  :has(.bases-cards-group:not([style*="z-index: -1"]) .bases-cards-item:not([style*="z-index: -1"]))
+)::after {
+  min-height: 40px;
+  padding: 10px 12px;
+  margin: 0;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px dashed var(--lifeos-border-strong);
+  background-color: color-mix(in oklch, var(--lifeos-bg-elev) 36%, transparent);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 480;
+  line-height: 1.38;
+  text-shadow: var(--lifeos-text-shadow-body);
+}
+/* #endregion */
+
+/* #region 5b: Non-Table Note Embeds, Inline Progress & Sphere Chips */
+:is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento):not(.area-hub) .bases-embed:not(:has(.bases-view[data-view-type="table"])) {
+  --bases-embed-border-width: 1px;
+  --bases-embed-border-color: var(--lifeos-border-subtle);
+  --bases-embed-border-radius: 10px;
+  background-color: color-mix(in oklch, var(--lifeos-surface-card) 42%, transparent);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-block: 10px 18px;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.area-hub .cm-embed-block:has(.bases-embed) > .edit-block-button,
+body.theme-dark .area-hub .bases-embed .edit-block-button {
+  display: none;
+}
+
+body.theme-dark .markdown-preview-view:is(.note-project, .note-knowledge) .bases-embed {
+  --bases-header-height: 0px;
+  --bases-header-border-width: 0;
+}
+
+body.theme-dark .markdown-preview-view:is(.note-project, .note-knowledge) .bases-embed .bases-header {
+  display: none;
+}
+
+:is(
+  :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento),
+  .workspace-leaf-content[data-type="bases"]
+) .bases-view[data-view-type="table"] .bases-td .bh-prog {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  white-space: nowrap;
+}
+
+:is(
+  :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento),
+  .workspace-leaf-content[data-type="bases"]
+) .bases-view[data-view-type="table"] .bases-td .bh-prog-track {
+  flex: 0 0 56px;
+  width: 56px;
+  min-width: 56px;
+}
+
+/* Tag-independent area link styling in Bases tables */
+.bases-view[data-view-type="table"] .bases-td[data-property="note.area"] .internal-link:is(
+  [data-href="Tech"],
+  [data-href="01_Areas/Tech"],
+  [data-href="01_Areas/Tech.md"],
+  [data-href="Career"],
+  [data-href="01_Areas/Career"],
+  [data-href="01_Areas/Career.md"],
+  [data-href="Study"],
+  [data-href="01_Areas/Study"],
+  [data-href="01_Areas/Study.md"],
+  [data-href="Health"],
+  [data-href="01_Areas/Health"],
+  [data-href="01_Areas/Health.md"],
+  [data-href="Hobby"],
+  [data-href="01_Areas/Hobby"],
+  [data-href="01_Areas/Hobby.md"],
+  [data-href="Life"],
+  [data-href="01_Areas/Life"],
+  [data-href="01_Areas/Life.md"]
+) {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 540;
+  line-height: 1;
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+
+.bases-view[data-view-type="table"] .bases-td[data-property="note.area"] .internal-link:is([data-href="Tech"], [data-href="01_Areas/Tech"], [data-href="01_Areas/Tech.md"]) {
+  color: var(--sphere-tech);
+  background-color: var(--sphere-tech-bg);
+  border-color: var(--sphere-tech-border);
+}
+
+.bases-view[data-view-type="table"] .bases-td[data-property="note.area"] .internal-link:is([data-href="Career"], [data-href="01_Areas/Career"], [data-href="01_Areas/Career.md"]) {
+  color: var(--sphere-career);
+  background-color: var(--sphere-career-bg);
+  border-color: var(--sphere-career-border);
+}
+
+.bases-view[data-view-type="table"] .bases-td[data-property="note.area"] .internal-link:is([data-href="Study"], [data-href="01_Areas/Study"], [data-href="01_Areas/Study.md"]) {
+  color: var(--sphere-study);
+  background-color: var(--sphere-study-bg);
+  border-color: var(--sphere-study-border);
+}
+
+.bases-view[data-view-type="table"] .bases-td[data-property="note.area"] .internal-link:is([data-href="Health"], [data-href="01_Areas/Health"], [data-href="01_Areas/Health.md"]) {
+  color: var(--sphere-health);
+  background-color: var(--sphere-health-bg);
+  border-color: var(--sphere-health-border);
+}
+
+.bases-view[data-view-type="table"] .bases-td[data-property="note.area"] .internal-link:is([data-href="Hobby"], [data-href="01_Areas/Hobby"], [data-href="01_Areas/Hobby.md"]) {
+  color: var(--sphere-hobby);
+  background-color: var(--sphere-hobby-bg);
+  border-color: var(--sphere-hobby-border);
+}
+
+.bases-view[data-view-type="table"] .bases-td[data-property="note.area"] .internal-link:is([data-href="Life"], [data-href="01_Areas/Life"], [data-href="01_Areas/Life.md"]) {
+  color: var(--sphere-life);
+  background-color: var(--sphere-life-bg);
+  border-color: var(--sphere-life-border);
+}
+/* #endregion */
+
+/* #region 5c: Standalone .base Tabs Dark Veil & Kanban Surfaces (0 !important, 0 backdrop-filter) */
+body.theme-dark .workspace-leaf-content[data-type="bases"] > .view-header,
+body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-header {
+  background-color: color-mix(in oklch, var(--lifeos-bg-deep) 78%, transparent);
+}
+
+body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-header {
+  border-bottom: 1px solid var(--lifeos-border-subtle);
+}
+
+body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view {
+  background-color: color-mix(in oklch, var(--lifeos-bg-deep) 64%, transparent);
+}
+
+body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view-type="table"] {
+  --los-tbl-surface: color-mix(in oklch, var(--lifeos-bg-deep) 64%, transparent);
+  flex: 1 1 auto;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view-type="kanban"] {
+  --bases-cards-container-background: transparent;
+  --bases-cards-background: color-mix(in oklch, var(--lifeos-bg-base) 76%, transparent);
+}
+
+body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view-type="kanban"] :is(
+  .bases-kanban-column,
+  .bases-board-column,
+  .bases-cards-group
+) {
+  background-color: color-mix(in oklch, var(--lifeos-bg-base) 56%, transparent);
+  border: 1px solid var(--lifeos-border-subtle);
+  border-radius: 10px;
+}
+
+body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view-type="kanban"] :is(
+  .bases-kanban-card,
+  .bases-cards-item
+) {
+  background-color: color-mix(in oklch, var(--lifeos-bg-base) 78%, transparent);
+  border: 1px solid var(--lifeos-border-subtle);
+}
+/* #endregion */
+
+/* #region 6: Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  :is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bases-cards-item,
+  :is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bases-cards-item::after,
+  .bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]) > .bases-cards-item:not([style*="z-index: -1"]),
+  .bases-embed .bases-view[data-view-type="cards"]:not(
+    :has(.bases-cards-group:not([style*="z-index: -1"]) .bases-cards-item:not([style*="z-index: -1"]))
+  )::after {
+    animation: none;
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .bases-view[data-view-type="table"] .bases-tbody > .bases-tr,
+  .bases-view[data-view-type="table"] > .bases-table-container:empty::after,
+  .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+    .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
+  ) > .bases-table-container::after {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .home-bento .bases-view[data-view-type="cards"],
+  .bases-view[data-view-name="Active Cards"] {
+    --bases-cards-background: var(--tn-bg-elevated);
+  }
+
+  body.theme-dark .workspace-leaf-content[data-type="bases"] > .view-header,
+  body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-header,
+  body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view {
+    background-color: var(--lifeos-bg-deep);
+  }
+
+  body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view-type="table"] {
+    --los-tbl-surface: var(--lifeos-bg-deep);
+  }
+
+  body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view-type="kanban"] {
+    --bases-cards-background: var(--lifeos-bg-base);
+  }
+
+  body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view-type="kanban"] :is(
+    .bases-kanban-column,
+    .bases-board-column,
+    .bases-cards-group,
+    .bases-kanban-card,
+    .bases-cards-item
+  ) {
+    background-color: var(--lifeos-bg-base);
+  }
+}
+/* #endregion */

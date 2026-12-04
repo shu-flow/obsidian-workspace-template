@@ -1,0 +1,10 @@
+{
+  "attachmentFolderPath": "99_Meta/Attachments",
+  "alwaysUpdateLinks": true,
+  "newLinkFormat": "shortest",
+  "useMarkdownLinks": false,
+  "userIgnoreFilters": [
+    ".*sync-conflict.*",
+    "99_Meta/Attachments"
+  ]
+}

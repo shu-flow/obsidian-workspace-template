@@ -1,0 +1,1710 @@
+/* ==========================================================================
+   LifeOS Internal Notes, Area Hubs & 6-Sphere Context System
+   Obsidian 1.15.1 (Windows 11 Desktop, 1920x1080 100%, Default Dark)
+   ========================================================================== */
+
+/* #region 1: Reading Canvas, Focused Sheet & Line Widths (isolated from .home-bento) */
+body.theme-dark .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] {
+  background-color: transparent;
+}
+
+body.theme-dark .workspace-leaf-content[data-type="markdown"]:not(:has(.home-bento)) > .view-header {
+  background-color: var(--lifeos-veil-bg);
+}
+
+/* Line widths per note type */
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento),
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-knowledge:not(.home-bento) {
+  --file-line-width: 780px;
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-daily:not(.home-bento) {
+  --file-line-width: 720px;
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-resource:not(.home-bento) {
+  --file-line-width: 860px;
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-project:not(.home-bento) {
+  --file-line-width: 920px;
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).area-hub:not(.home-bento) {
+  --file-line-width: 1180px;
+}
+
+/* Veil over scroll containers (keeps scrollbar at window/pane right edge) */
+body.theme-dark .markdown-preview-view:not(.home-bento),
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .cm-scroller {
+  background-color: var(--lifeos-veil-bg);
+}
+
+body.theme-dark .markdown-preview-view.is-readable-line-width:not(.home-bento),
+body.theme-dark .markdown-source-view.mod-cm6.is-readable-line-width:not(.home-bento) .cm-scroller {
+  padding: 20px 24px 36px;
+}
+
+/* Focused sheet (standard notes; .area-hub uses card-grid showcase in region 9) */
+body.theme-dark .markdown-preview-view.is-readable-line-width:not(.home-bento):not(.area-hub) > .markdown-preview-sizer,
+body.theme-dark .markdown-source-view.mod-cm6.is-readable-line-width:not(.home-bento):not(.area-hub) .cm-sizer {
+  width: 100%;
+  max-width: calc(var(--file-line-width) + 96px);
+  margin-inline: auto;
+  padding: 34px 48px 52px;
+  box-sizing: border-box;
+  background-color: var(--lifeos-sheet-bg);
+  border: 1px solid var(--lifeos-sheet-border);
+  border-radius: 14px;
+  box-shadow:
+    var(--lifeos-sheet-specular),
+    0 16px 40px -16px rgba(4, 6, 14, 0.55);
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.is-readable-line-width:not(.home-bento):not(.area-hub):not(.note-daily) .cm-sizer {
+  min-height: 100%;
+}
+/* #endregion */
+
+/* #region 2: Plugin-Free Headers (.note-project) & In-Flow Banner */
+body.theme-dark .markdown-preview-view.note-project.is-readable-line-width:not(.home-bento) > .markdown-preview-sizer,
+body.theme-dark .markdown-source-view.mod-cm6.note-project.is-readable-line-width:not(.home-bento) .cm-sizer {
+  background-image: radial-gradient(ellipse 80% 180px at 50% 0%, var(--note-accent-glow) 0%, transparent 100%);
+  box-shadow:
+    inset 0 2px 0 var(--note-accent),
+    var(--lifeos-sheet-specular),
+    0 16px 40px -16px rgba(4, 6, 14, 0.55);
+}
+
+/* Optional in-flow banner: > [!banner] */
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout[data-callout="banner"] {
+  padding: 0;
+  margin: 0 0 20px 0;
+  border: 1px solid var(--lifeos-border-subtle);
+  border-radius: 10px;
+  background-color: transparent;
+  overflow: hidden;
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout[data-callout="banner"] > .callout-title {
+  display: none;
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout[data-callout="banner"] > .callout-content,
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout[data-callout="banner"] > .callout-content p {
+  padding: 0;
+  margin: 0;
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout[data-callout="banner"] img {
+  display: block;
+  width: 100%;
+  height: 196px;
+  object-fit: cover;
+  border-radius: 0;
+}
+/* #endregion */
+
+/* #region 3: Native Properties (--metadata-*, --pill-*) */
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) {
+  --metadata-background: color-mix(in oklch, var(--lifeos-surface-card) 58%, transparent);
+  --metadata-border-color: var(--lifeos-border-subtle);
+  --metadata-border-radius: 10px;
+  --metadata-label-text-color: var(--text-muted);
+  --metadata-input-text-color: var(--text-normal);
+  --pill-background: color-mix(in oklch, var(--lifeos-surface-card) 78%, transparent);
+  --pill-background-hover: var(--note-accent-bg-hover);
+  --pill-color: var(--text-normal);
+  --pill-color-hover: var(--text-normal);
+  --pill-border-color: var(--lifeos-border-subtle);
+  --pill-border-width: 1px;
+  --pill-radius: 999px;
+}
+
+/* Hide technical cssclasses strictly in Reading View */
+body.theme-dark .markdown-preview-view:not(.home-bento) .metadata-property[data-property-key="cssclasses"] {
+  display: none;
+}
+
+/* Hide entire Properties block in Reading View & Live Preview strictly on .area-hub */
+body.theme-dark .markdown-preview-view.area-hub,
+body.theme-dark .markdown-source-view.mod-cm6.area-hub {
+  --metadata-display-reading: none;
+  --metadata-display-editing: none;
+}
+
+body.theme-dark .markdown-preview-view.area-hub .metadata-container,
+body.theme-dark .markdown-source-view.mod-cm6.area-hub .cm-sizer .metadata-container,
+body.theme-dark .markdown-source-view.mod-cm6.area-hub .metadata-container {
+  display: none;
+}
+
+/* Tabular numerals for dates and Task Count keys */
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .metadata-property:is(
+  [data-property-key="created"],
+  [data-property-key="date"],
+  [data-property-key="due"],
+  [data-property-key="captured"],
+  [data-property-key="published"],
+  [data-property-key="tasks_done"],
+  [data-property-key="tasks_total"],
+  [data-property-key="tasks_uncompleted"]
+) .metadata-property-value {
+  font-family: var(--font-monospace);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Colored sphere chip for area property */
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .metadata-property[data-property-key="area"] .metadata-link-inner {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background-color: var(--note-accent-bg);
+  border: 1px solid var(--note-accent-border);
+  color: var(--note-accent);
+  font-weight: 540;
+  text-decoration: none;
+  transition:
+    background-color 140ms var(--ease-ui),
+    color 140ms var(--ease-ui);
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .metadata-property[data-property-key="area"] .metadata-link-inner:hover {
+  background-color: var(--note-accent-bg-hover);
+  color: var(--note-accent-hover);
+}
+
+/* Hide entire Properties block in Reading View & Live Preview strictly on .note-daily */
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento),
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) {
+  --metadata-display-reading: none;
+  --metadata-display-editing: none;
+}
+
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .metadata-container,
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .cm-sizer .metadata-container,
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .metadata-container {
+  display: none;
+}
+
+/* Project & Resource passport card */
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):is(.note-project, .note-resource):not(.home-bento) .metadata-container {
+  background-color: color-mix(in oklch, var(--lifeos-surface-card) 72%, transparent);
+  border: 1px solid var(--lifeos-border-subtle);
+  border-left: 2px solid var(--note-accent);
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+
+/* Hybrid Properties compaction strictly in Reading View on .note-project */
+body.theme-dark .markdown-preview-view.note-project:not(.home-bento) .metadata-container:not(.is-collapsed) .metadata-properties-heading,
+body.theme-dark .markdown-preview-view.note-project:not(.home-bento) .metadata-add-button {
+  display: none;
+}
+
+body.theme-dark .markdown-preview-view.note-project:not(.home-bento) .metadata-container:not(.is-collapsed) .metadata-properties {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 6px 18px;
+  align-items: center;
+}
+
+body.theme-dark .markdown-preview-view.note-project:not(.home-bento) .metadata-property:is(
+  [data-property-key="type"],
+  [data-property-key="cssclasses"],
+  [data-property-key="created"],
+  [data-property-key="cover"],
+  [data-property-key="tasks_done"],
+  [data-property-key="tasks_total"],
+  [data-property-key="tasks_uncompleted"]
+) {
+  display: none;
+}
+/* #endregion */
+
+/* #region 4: Callouts (Obsidian 1.13-1.15 Valid CSS Colors) */
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) {
+  --callout-default: var(--sphere-tech);
+  --callout-info: var(--lifeos-info);
+  --callout-todo: var(--sphere-tech);
+  --callout-summary: var(--sphere-study);
+  --callout-tip: var(--sphere-health);
+  --callout-success: var(--sphere-health);
+  --callout-warning: var(--sphere-career);
+  --callout-caution: var(--sphere-hobby);
+  --callout-important: var(--sphere-study);
+  --callout-error: var(--lifeos-error);
+  --callout-fail: var(--lifeos-error);
+  --callout-bug: var(--sphere-life);
+  --callout-example: var(--sphere-study);
+  --callout-quote: var(--lifeos-quote);
+  --callout-blend-mode: normal;
+  --callout-radius: 10px;
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout:not([data-callout="banner"]) {
+  background-color: color-mix(in oklch, var(--callout-color, var(--sphere-tech)) 10%, var(--lifeos-surface-card));
+  border: 1px solid color-mix(in oklch, var(--callout-color, var(--sphere-tech)) 22%, transparent);
+  border-left: 3px solid var(--callout-color, var(--sphere-tech));
+  border-radius: 10px;
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout:not([data-callout="banner"]) .callout-title {
+  color: var(--callout-color, var(--sphere-tech));
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout:not([data-callout="banner"]) .callout-icon svg {
+  color: var(--callout-color, var(--sphere-tech));
+}
+/* #endregion */
+
+/* #region 5: 4-Status Checklists ([ ], [x], [-], [>]) in Reading View & Live Preview */
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) {
+  --checkbox-radius: 5px;
+  --checkbox-color: var(--sphere-health);
+  --checkbox-color-hover: color-mix(in oklch, var(--sphere-health) 84%, white);
+  --checkbox-marker-color: #12141f;
+  --checkbox-border-color: color-mix(in oklch, var(--text-muted) 52%, transparent);
+  --checkbox-border-color-hover: var(--note-accent);
+  --checklist-done-color: var(--text-faint);
+}
+
+/* [-] Cancelled checkbox: outline box + minus SVG mask */
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item[data-task="-"] > input.task-list-item-checkbox,
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item[data-task="-"] > p > input.task-list-item-checkbox,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-task-line[data-task="-"] input.task-list-item-checkbox,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) input.task-list-item-checkbox[data-task="-"] {
+  position: relative;
+  background-color: transparent;
+  border-color: var(--text-faint);
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item[data-task="-"] > input.task-list-item-checkbox::after,
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item[data-task="-"] > p > input.task-list-item-checkbox::after,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-task-line[data-task="-"] input.task-list-item-checkbox::after,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) input.task-list-item-checkbox[data-task="-"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--text-faint);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8h9' stroke='%23000' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8h9' stroke='%23000' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 76%;
+  mask-size: 76%;
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item[data-task="-"],
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item.is-checked[data-task="-"],
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-task-line[data-task="-"] {
+  color: var(--text-faint);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklch, var(--text-faint) 65%, transparent);
+  opacity: 0.78;
+}
+
+/* [>] Migrated/deferred checkbox: amber box + right arrow SVG mask, NO strikethrough */
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item[data-task=">"] > input.task-list-item-checkbox,
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item[data-task=">"] > p > input.task-list-item-checkbox,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-task-line[data-task=">"] input.task-list-item-checkbox,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) input.task-list-item-checkbox[data-task=">"] {
+  position: relative;
+  background-color: var(--sphere-career);
+  border-color: var(--sphere-career);
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item[data-task=">"] > input.task-list-item-checkbox::after,
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item[data-task=">"] > p > input.task-list-item-checkbox::after,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-task-line[data-task=">"] input.task-list-item-checkbox::after,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) input.task-list-item-checkbox[data-task=">"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #12141f;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8h8.5m-3.2-3.3L12.3 8l-3.5 3.3' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8h8.5m-3.2-3.3L12.3 8l-3.5 3.3' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 76%;
+  mask-size: 76%;
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item[data-task=">"],
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item.is-checked[data-task=">"],
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item.is-checked[data-task=">"] > p,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-task-line[data-task=">"],
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-task-line[data-task=">"] .cm-list-1,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-task-line[data-task=">"] .cm-strikethrough {
+  color: var(--text-muted);
+  text-decoration: none;
+  opacity: 1;
+}
+
+/* Prevent strikethrough inheritance onto open [ ] subtasks nested under [x] / [-] */
+body.theme-dark .markdown-preview-view:not(.home-bento) li.task-list-item:is([data-task="x"], [data-task="X"], [data-task="-"]) > :is(ul, ol) {
+  display: inline-block;
+  width: 100%;
+  box-sizing: border-box;
+  vertical-align: top;
+  text-decoration: none;
+  color: var(--text-normal);
+  opacity: 1;
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item[data-task=" "],
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item:not(.is-checked),
+body.theme-dark .markdown-preview-view:not(.home-bento) ul > li.task-list-item[data-task=" "] > p,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .HyperMD-task-line[data-task=" "] {
+  color: var(--text-normal);
+  text-decoration: none;
+  opacity: 1;
+}
+/* #endregion */
+
+/* #region 6: Media for 03_Resources/ (16:9 YouTube & Scrollable Transcript) */
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) iframe:is(
+  [src*="youtube.com"],
+  [src*="youtube-nocookie.com"],
+  [src*="youtu.be"]
+) {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  max-height: 70vh;
+  border-radius: 10px;
+  border: 1px solid var(--lifeos-border-subtle);
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout[data-callout-metadata~="transcript"]:not(.is-collapsed) > .callout-content,
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-resource .callout[data-callout="note"].is-collapsible:not(.is-collapsed) > .callout-content {
+  max-height: 52vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 10px;
+  scrollbar-width: thin;
+}
+/* #endregion */
+
+/* #region 7: Knowledge Typography (Blockquotes, Code, Tables, Sphere Link Chips) */
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) {
+  --blockquote-font-style: italic;
+  --blockquote-border-thickness: 3px;
+  --blockquote-border-color: var(--note-accent-border);
+  --blockquote-color: var(--text-muted);
+
+  /* Code blocks on #12141f with OKLCH syntax tokens */
+  --code-background: var(--lifeos-surface-code);
+  --code-normal: var(--text-normal);
+  --code-comment: oklch(0.620 0.032 268);
+  --code-function: var(--sphere-tech);
+  --code-important: var(--sphere-hobby);
+  --code-keyword: var(--sphere-study);
+  --code-operator: var(--lifeos-info);
+  --code-property: var(--sphere-health);
+  --code-punctuation: var(--text-muted);
+  --code-string: var(--sphere-health);
+  --code-tag: var(--sphere-life);
+  --code-value: var(--sphere-career);
+}
+
+/* Blockquote surface strictly in Reading View (preserves CM6 editing geometry) */
+body.theme-dark .markdown-preview-view:not(.home-bento) blockquote {
+  margin: 16px 0;
+  padding: 10px 16px;
+  border-radius: 0 8px 8px 0;
+  background-color: color-mix(in oklch, var(--lifeos-surface-card) 48%, transparent);
+}
+
+/* Code blocks & inline code */
+body.theme-dark .markdown-preview-view:not(.home-bento) pre {
+  background-color: var(--lifeos-surface-code);
+  border: 1px solid var(--lifeos-border-subtle);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) :not(pre) > code {
+  background-color: var(--lifeos-surface-code);
+  border: 1px solid var(--lifeos-border-subtle);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+
+/* Markdown tables */
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  overflow-wrap: anywhere;
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  background-color: color-mix(in oklch, var(--lifeos-surface-card) 55%, transparent);
+  border-bottom: 1px solid var(--lifeos-border-strong);
+  padding: 8px 12px;
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--lifeos-border-subtle);
+  overflow-wrap: anywhere;
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) table tbody tr:hover {
+  background-color: color-mix(in oklch, var(--text-normal) 4%, transparent);
+}
+
+/* 6-Sphere internal link chips in Reading View */
+body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is(
+  [data-href="Tech"],
+  [data-href="01_Areas/Tech"],
+  [data-href="01_Areas/Tech.md"],
+  [data-href="Career"],
+  [data-href="01_Areas/Career"],
+  [data-href="01_Areas/Career.md"],
+  [data-href="Study"],
+  [data-href="01_Areas/Study"],
+  [data-href="01_Areas/Study.md"],
+  [data-href="Health"],
+  [data-href="01_Areas/Health"],
+  [data-href="01_Areas/Health.md"],
+  [data-href="Hobby"],
+  [data-href="01_Areas/Hobby"],
+  [data-href="01_Areas/Hobby.md"],
+  [data-href="Life"],
+  [data-href="01_Areas/Life"],
+  [data-href="01_Areas/Life.md"]
+) {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 540;
+  line-height: 1.4;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition:
+    background-color 140ms var(--ease-ui),
+    border-color 140ms var(--ease-ui);
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Tech"], [data-href="01_Areas/Tech"], [data-href="01_Areas/Tech.md"]) {
+  color: var(--sphere-tech);
+  background-color: var(--sphere-tech-bg);
+  border-color: var(--sphere-tech-border);
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Career"], [data-href="01_Areas/Career"], [data-href="01_Areas/Career.md"]) {
+  color: var(--sphere-career);
+  background-color: var(--sphere-career-bg);
+  border-color: var(--sphere-career-border);
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Study"], [data-href="01_Areas/Study"], [data-href="01_Areas/Study.md"]) {
+  color: var(--sphere-study);
+  background-color: var(--sphere-study-bg);
+  border-color: var(--sphere-study-border);
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Health"], [data-href="01_Areas/Health"], [data-href="01_Areas/Health.md"]) {
+  color: var(--sphere-health);
+  background-color: var(--sphere-health-bg);
+  border-color: var(--sphere-health-border);
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Hobby"], [data-href="01_Areas/Hobby"], [data-href="01_Areas/Hobby.md"]) {
+  color: var(--sphere-hobby);
+  background-color: var(--sphere-hobby-bg);
+  border-color: var(--sphere-hobby-border);
+}
+
+body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Life"], [data-href="01_Areas/Life"], [data-href="01_Areas/Life.md"]) {
+  color: var(--sphere-life);
+  background-color: var(--sphere-life-bg);
+  border-color: var(--sphere-life-border);
+}
+/* #endregion */
+
+/* #region 8: Live Preview Embed Block Edit Button */
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento):not(.area-hub) .cm-embed-block {
+  position: relative;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento):not(.area-hub) .cm-embed-block > .edit-block-button,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento):not(.area-hub) .bases-embed .edit-block-button {
+  top: 6px;
+  right: 8px;
+  inset-inline-end: 8px;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+@media (hover: hover) {
+  body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento):not(.area-hub) .cm-embed-block:hover > .edit-block-button,
+  body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento):not(.area-hub) .bases-embed:hover .edit-block-button {
+    opacity: 0.78;
+  }
+
+  body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento):not(.area-hub) .cm-embed-block > .edit-block-button:hover,
+  body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento):not(.area-hub) .bases-embed .edit-block-button:hover {
+    opacity: 1;
+  }
+}
+
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento):not(.area-hub) .cm-embed-block > .edit-block-button:focus-visible,
+body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento):not(.area-hub) .bases-embed .edit-block-button:focus-visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento):not(.area-hub) .cm-embed-block > .edit-block-button,
+  body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento):not(.area-hub) .bases-embed .edit-block-button {
+    transition: none;
+  }
+}
+/* #endregion */
+
+/* #region 9: Area Hub Showcase Architecture (.area-hub, 0 !important, 0 backdrop-filter) */
+
+/* 9.1 Sphere accent bindings over core OKLCH tokens (--sphere-*) */
+body.theme-dark .area-tech {
+  --area-accent: var(--sphere-tech);
+  --note-accent: var(--sphere-tech);
+  --note-accent-hover: color-mix(in oklch, var(--sphere-tech) 84%, white);
+  --note-accent-bg: var(--sphere-tech-bg);
+  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-tech) 20%, transparent);
+  --note-accent-border: var(--sphere-tech-border);
+  --note-accent-glow: color-mix(in oklch, var(--sphere-tech) 14%, transparent);
+}
+
+body.theme-dark .area-career {
+  --area-accent: var(--sphere-career);
+  --note-accent: var(--sphere-career);
+  --note-accent-hover: color-mix(in oklch, var(--sphere-career) 84%, white);
+  --note-accent-bg: var(--sphere-career-bg);
+  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-career) 20%, transparent);
+  --note-accent-border: var(--sphere-career-border);
+  --note-accent-glow: color-mix(in oklch, var(--sphere-career) 14%, transparent);
+}
+
+body.theme-dark .area-study {
+  --area-accent: var(--sphere-study);
+  --note-accent: var(--sphere-study);
+  --note-accent-hover: color-mix(in oklch, var(--sphere-study) 84%, white);
+  --note-accent-bg: var(--sphere-study-bg);
+  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-study) 20%, transparent);
+  --note-accent-border: var(--sphere-study-border);
+  --note-accent-glow: color-mix(in oklch, var(--sphere-study) 14%, transparent);
+}
+
+body.theme-dark .area-health {
+  --area-accent: var(--sphere-health);
+  --note-accent: var(--sphere-health);
+  --note-accent-hover: color-mix(in oklch, var(--sphere-health) 84%, white);
+  --note-accent-bg: var(--sphere-health-bg);
+  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-health) 20%, transparent);
+  --note-accent-border: var(--sphere-health-border);
+  --note-accent-glow: color-mix(in oklch, var(--sphere-health) 14%, transparent);
+}
+
+body.theme-dark .area-hobby {
+  --area-accent: var(--sphere-hobby);
+  --note-accent: var(--sphere-hobby);
+  --note-accent-hover: color-mix(in oklch, var(--sphere-hobby) 84%, white);
+  --note-accent-bg: var(--sphere-hobby-bg);
+  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-hobby) 20%, transparent);
+  --note-accent-border: var(--sphere-hobby-border);
+  --note-accent-glow: color-mix(in oklch, var(--sphere-hobby) 14%, transparent);
+}
+
+body.theme-dark .area-life {
+  --area-accent: var(--sphere-life);
+  --note-accent: var(--sphere-life);
+  --note-accent-hover: color-mix(in oklch, var(--sphere-life) 84%, white);
+  --note-accent-bg: var(--sphere-life-bg);
+  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-life) 20%, transparent);
+  --note-accent-border: var(--sphere-life-border);
+  --note-accent-glow: color-mix(in oklch, var(--sphere-life) 14%, transparent);
+}
+
+/* 9.2 Reading View 2-Column CSS Grid & Container Query */
+body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) {
+  container-type: inline-size;
+  container-name: area-hub;
+  --file-line-width: 1180px;
+}
+
+body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) .markdown-preview-sizer {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-content: start;
+  width: 100%;
+  max-width: var(--file-line-width);
+  margin-inline: auto;
+  padding: 0 0 40px;
+  box-sizing: border-box;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) .markdown-preview-sizer > .markdown-preview-pusher {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) .markdown-preview-sizer > :is(
+  .mod-header,
+  .mod-footer,
+  .metadata-container,
+  .el-pre.mod-frontmatter
+) {
+  display: none;
+}
+
+body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) .markdown-preview-sizer > div {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+}
+
+body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) .markdown-preview-sizer > div:has(.bases-embed[alt~="hub-half"]) {
+  grid-column: span 1;
+  min-width: 0;
+}
+
+body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) .markdown-preview-sizer > div:has(.bases-embed) > p {
+  margin-block: 0;
+}
+
+body.theme-dark .area-hub .bases-embed[alt~="hub-half"] {
+  --bases-table-column-min-width: 60px;
+}
+
+@container area-hub (max-width: 760px) {
+  body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) .markdown-preview-sizer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) .markdown-preview-sizer > div:has(.bases-embed[alt~="hub-half"]) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 9.3 Area Header (.ah-header) & Height Reservation */
+body.theme-dark .area-hub .block-language-dataviewjs {
+  min-height: 92px;
+  margin: 0;
+  padding: 0;
+}
+
+body.theme-dark .area-hub .ah-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 22px;
+  border-radius: 14px;
+  background-color: var(--lifeos-sheet-bg);
+  background-image: linear-gradient(
+    115deg,
+    color-mix(in oklch, var(--area-accent, var(--sphere-tech)) 14%, transparent) 0%,
+    color-mix(in oklch, var(--area-accent, var(--sphere-tech)) 4%, transparent) 42%,
+    transparent 74%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-left: 3px solid var(--area-accent, var(--sphere-tech));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 8px 24px -10px rgba(4, 6, 14, 0.40);
+  box-sizing: border-box;
+}
+
+body.theme-dark .area-hub .ah-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+body.theme-dark .area-hub .ah-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+body.theme-dark .area-hub .ah-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+}
+
+body.theme-dark .area-hub .ah-ring-svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+body.theme-dark .area-hub .ah-ring-track {
+  fill: none;
+  stroke: color-mix(in oklch, var(--area-accent, var(--sphere-tech)) 20%, transparent);
+  stroke-width: 2.5;
+}
+
+body.theme-dark .area-hub .ah-ring-arc {
+  fill: none;
+  stroke: var(--area-accent, var(--sphere-tech));
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 260ms var(--ease-ui);
+}
+
+body.theme-dark .area-hub .ah-ring-arc.is-zero {
+  opacity: 0.22;
+}
+
+body.theme-dark .area-hub .ah-ring-num {
+  fill: var(--text-normal);
+  font-family: var(--font-interface);
+  font-size: 9.5px;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+body.theme-dark .area-hub .ah-ring-dot {
+  fill: color-mix(in oklch, var(--area-accent, var(--sphere-tech)) 58%, transparent);
+}
+
+body.theme-dark .area-hub .ah-title {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 22px;
+  font-weight: 660;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--text-normal);
+}
+
+body.theme-dark .area-hub .ah-lv {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-family: var(--font-interface);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 0, "tnum" 1;
+  color: var(--area-accent, var(--sphere-tech));
+  background-color: color-mix(in oklch, var(--area-accent, var(--sphere-tech)) 12%, rgba(16, 19, 32, 0.72));
+  border: 1px solid color-mix(in oklch, var(--area-accent, var(--sphere-tech)) 34%, rgba(169, 177, 214, 0.14));
+  white-space: nowrap;
+}
+
+body.theme-dark .area-hub .ah-slug {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-family: var(--font-interface);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 0, "tnum" 1;
+  color: var(--text-faint);
+  background-color: rgba(16, 19, 32, 0.72);
+  border: 1px solid rgba(169, 177, 214, 0.14);
+  white-space: nowrap;
+}
+
+body.theme-dark .area-hub .ah-subtitle {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  max-width: none;
+}
+
+body.theme-dark .area-hub .ah-focus {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background-color: color-mix(in oklch, var(--area-accent, var(--sphere-tech)) 10%, transparent);
+  border: 1px solid color-mix(in oklch, var(--area-accent, var(--sphere-tech)) 26%, transparent);
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--text-normal);
+}
+
+body.theme-dark .area-hub .ah-focus-label {
+  font-size: 10.5px;
+  font-weight: 640;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--area-accent, var(--sphere-tech));
+}
+
+body.theme-dark .area-hub .ah-kpis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+body.theme-dark .area-hub .ah-kpi {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 11px;
+  border-radius: 8px;
+  background-color: rgba(16, 19, 32, 0.72);
+  border: 1px solid rgba(169, 177, 214, 0.14);
+  font-family: var(--font-interface);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 0, "tnum" 1;
+  white-space: nowrap;
+}
+
+body.theme-dark .area-hub .ah-kpi--rhythm {
+  border-color: color-mix(in oklch, var(--area-accent, var(--sphere-tech)) 32%, rgba(169, 177, 214, 0.14));
+  background-color: color-mix(in oklch, var(--area-accent, var(--sphere-tech)) 10%, rgba(16, 19, 32, 0.72));
+}
+
+body.theme-dark .area-hub .ah-kpi-val {
+  font-family: var(--font-interface);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: rgba(238, 242, 255, 0.92);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 0, "tnum" 1;
+}
+
+body.theme-dark .area-hub .ah-kpi--rhythm .ah-kpi-val {
+  color: var(--area-accent, var(--sphere-tech));
+}
+
+body.theme-dark .area-hub .ah-kpi-lbl {
+  font-family: var(--font-interface);
+  font-size: 12.5px;
+  font-weight: 480;
+  line-height: 1;
+  color: rgba(186, 196, 230, 0.78);
+}
+
+body.theme-dark .area-hub .ah-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+body.theme-dark .area-hub .ah-slot-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+body.theme-dark .area-hub .ah-slot-actions:empty {
+  display: none;
+}
+
+body.theme-dark .area-hub .ah-slot-actions button.ah-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-radius: 8px;
+  background-color: color-mix(in oklch, var(--lifeos-bg-elev) 48%, transparent);
+  background-image: none;
+  border: 1px solid var(--lifeos-border-subtle);
+  box-shadow: none;
+  color: var(--text-muted);
+  font-family: var(--font-interface);
+  font-size: 12px;
+  font-weight: 520;
+  letter-spacing: 0.006em;
+  line-height: 1;
+  text-shadow: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--ease-ui),
+    border-color 140ms var(--ease-ui),
+    color 140ms var(--ease-ui),
+    transform 200ms var(--ease-spring-snappy);
+}
+
+body.theme-dark .area-hub .ah-slot-actions button.ah-action-btn:hover {
+  background-color: color-mix(in oklch, var(--sphere-color) 14%, transparent);
+  border-color: color-mix(in oklch, var(--sphere-color) 38%, transparent);
+  color: var(--text-normal);
+  box-shadow: none;
+}
+
+body.theme-dark .area-hub .ah-slot-actions button.ah-action-btn:active {
+  transform: scale(0.97);
+}
+
+body.theme-dark .area-hub .ah-slot-actions button.ah-action-btn:focus:not(:focus-visible) {
+  outline: none;
+}
+
+body.theme-dark .area-hub .ah-slot-actions button.ah-action-btn:focus-visible {
+  outline: 2px solid var(--sphere-color, var(--sphere-tech));
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--lo-focus-halo);
+}
+
+body.theme-dark .area-hub a.ah-home-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 11px;
+  border-radius: 8px;
+  background-color: rgba(169, 177, 214, 0.09);
+  border: 1px solid rgba(169, 177, 214, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--text-normal);
+  font-family: var(--font-interface);
+  font-size: 12.5px;
+  font-weight: 530;
+  letter-spacing: 0.008em;
+  line-height: 1;
+  text-shadow: var(--lifeos-text-shadow-body);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 140ms var(--ease-ui),
+    border-color 140ms var(--ease-ui),
+    color 140ms var(--ease-ui);
+}
+
+body.theme-dark .area-hub a.ah-home-link:hover {
+  background-color: rgba(169, 177, 214, 0.16);
+  border-color: rgba(169, 177, 214, 0.30);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+body.theme-dark .area-hub a.ah-home-link:focus:not(:focus-visible) {
+  outline: none;
+}
+
+body.theme-dark .area-hub a.ah-home-link:focus-visible {
+  outline: 2px solid var(--area-accent, var(--sphere-tech));
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--lo-focus-halo);
+}
+
+/* 9.4 Bases Embed Cards, LifeOS Toolbar & Unified Empty States inside .area-hub */
+body.theme-dark .area-hub .bases-embed {
+  margin-block: 0;
+  border-radius: 14px;
+  background-color: var(--lifeos-sheet-bg);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 8px 24px -10px rgba(4, 6, 14, 0.40);
+  overflow: hidden;
+}
+
+body.theme-dark .area-hub .bases-embed .bases-header {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: transparent;
+}
+
+body.theme-dark .area-hub .bases-embed .bases-header .bases-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+}
+
+body.theme-dark .area-hub .bases-embed .bases-header .bases-toolbar-views-menu :is(button, .text-icon-button) {
+  font-family: var(--font-interface);
+  font-size: 13.5px;
+  font-weight: 620;
+  line-height: 1.28;
+  letter-spacing: 0.002em;
+  color: var(--text-normal);
+  text-shadow: var(--lifeos-text-shadow-heading);
+  background-color: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  padding: 0 4px 0 0;
+  height: 28px;
+}
+
+body.theme-dark .area-hub .bases-embed .bases-header :is(
+  .bases-toolbar-new-item-menu,
+  .bases-toolbar-results,
+  .bases-query-results
+) {
+  display: none;
+}
+
+/* Calm right-side toolbar at rest (0.38) -> full opacity on card hover / focus-within */
+body.theme-dark .area-hub .bases-embed .bases-header .bases-toolbar > :not(.bases-toolbar-views-menu):not(:first-child) {
+  opacity: 0.38;
+  --text-accent: var(--area-accent, var(--sphere-tech));
+  --interactive-accent: var(--area-accent, var(--sphere-tech));
+  transition: opacity 160ms var(--ease-ui);
+}
+
+body.theme-dark .area-hub .bases-embed:is(:hover, :focus-within) .bases-header .bases-toolbar > :not(.bases-toolbar-views-menu):not(:first-child) {
+  opacity: 1;
+}
+
+body.theme-dark .area-hub .bases-embed .bases-header .bases-toolbar > :not(.bases-toolbar-views-menu):not(:first-child) :is(button, .text-icon-button, .clickable-icon) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-family: var(--font-interface);
+  font-size: 12px;
+  font-weight: 520;
+  line-height: 1;
+  color: var(--text-muted);
+  background-color: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  transition:
+    background-color 140ms var(--ease-ui),
+    border-color 140ms var(--ease-ui),
+    color 140ms var(--ease-ui);
+}
+
+body.theme-dark .area-hub .bases-embed .bases-header .bases-toolbar > :not(.bases-toolbar-views-menu):not(:first-child) :is(button, .text-icon-button, .clickable-icon):hover {
+  background-color: rgba(169, 177, 214, 0.10);
+  color: var(--text-normal);
+}
+
+body.theme-dark .area-hub .bases-embed .bases-header .bases-toolbar > :not(.bases-toolbar-views-menu):not(:first-child):is(.mod-active, .is-active) :is(button, .text-icon-button, .clickable-icon),
+body.theme-dark .area-hub .bases-embed .bases-header .bases-toolbar > :not(.bases-toolbar-views-menu):not(:first-child) :is(button, .text-icon-button, .clickable-icon):is(.mod-active, .is-active, [aria-pressed="true"]) {
+  color: var(--area-accent, var(--sphere-tech));
+  background-color: color-mix(in oklch, var(--area-accent, var(--sphere-tech)) 12%, transparent);
+  border-color: color-mix(in oklch, var(--area-accent, var(--sphere-tech)) 28%, transparent);
+}
+
+body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"] {
+  --los-tbl-surface: transparent;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Unified 00_Home.md dashed empty state across all 3 tables (including grouped Projects with 0 rows) */
+body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) {
+  padding: 12px 14px;
+  box-sizing: border-box;
+}
+
+body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) .bases-thead {
+  display: none;
+}
+
+body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) .bases-tbody {
+  height: auto;
+  margin-bottom: 0;
+  background-image: none;
+}
+
+body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) > .bases-table-container {
+  min-height: 40px;
+  padding: 0;
+  margin: 0;
+}
+
+body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) > .bases-table-container::after {
+  content: "Записей пока нет";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 12px;
+  margin: 0;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px dashed var(--lifeos-border-strong);
+  background-color: color-mix(in oklch, var(--lifeos-bg-elev) 36%, transparent);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 480;
+  line-height: 1.38;
+  text-shadow: var(--lifeos-text-shadow-body);
+}
+
+/* 9.5 Live Preview Fallback (.markdown-source-view.mod-cm6.area-hub) */
+body.theme-dark .markdown-source-view.mod-cm6.area-hub:not(.home-bento) .cm-sizer {
+  width: 100%;
+  max-width: var(--file-line-width);
+  margin-inline: auto;
+  padding: 0 0 40px;
+  box-sizing: border-box;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.area-hub:not(.home-bento) .inline-title,
+body.theme-dark .markdown-source-view.mod-cm6.area-hub:not(.home-bento) .cm-embed-block > .edit-block-button,
+body.theme-dark .markdown-source-view.mod-cm6.area-hub:not(.home-bento) .edit-block-button {
+  display: none;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.area-hub:not(.home-bento) .cm-content {
+  caret-color: transparent;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.area-hub:not(.home-bento) :is(
+  .bases-view,
+  .bases-view *,
+  input,
+  textarea,
+  .metadata-container,
+  .metadata-container *
+) {
+  caret-color: auto;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.area-hub:not(.home-bento) .cm-line:has(> br:only-child) {
+  line-height: 0.45;
+  min-height: 6px;
+}
+
+/* 9.6 Hover Preview Strict Isolation (540x<=420, auto-fit height, 1 column) */
+body.theme-dark .popover.hover-popover:has(.markdown-preview-view.area-hub) {
+  --popover-width: 540px;
+  --popover-height: auto;
+  --popover-max-height: 420px;
+  width: var(--popover-width);
+  max-width: 70vw;
+  height: auto;
+  max-height: 420px;
+  overflow: hidden;
+}
+
+body.theme-dark .popover.hover-popover:has(.markdown-preview-view.area-hub) .markdown-embed-link {
+  display: none;
+}
+
+body.theme-dark .popover.hover-popover:has(.markdown-preview-view.area-hub) :is(
+  .markdown-embed,
+  .markdown-embed-content
+) {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub,
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub.is-readable-line-width {
+  --file-line-width: 100%;
+  --file-margins: 0px;
+  height: auto;
+  min-height: 0;
+  max-height: 420px;
+  padding: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .markdown-preview-sizer {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  max-width: 100%;
+  min-height: 0;
+  height: auto;
+  padding: 10px 12px;
+}
+
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .markdown-preview-sizer > div:has(.bases-embed[alt~="hub-half"]) {
+  grid-column: 1 / -1;
+}
+
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-view {
+  max-height: none;
+  overflow: visible;
+}
+
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub :is(
+  .ah-actions,
+  .ah-subtitle
+) {
+  display: none;
+}
+
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .ah-header {
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .block-language-dataviewjs {
+  min-height: 0;
+}
+
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed {
+  border-radius: 10px;
+}
+
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-header {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+}
+
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-header .bases-toolbar > :not(.bases-toolbar-views-menu),
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-header :is(
+  .bases-toolbar-new-item-menu,
+  .bases-toolbar-results,
+  .bases-query-results
+) {
+  display: none;
+}
+
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-header .bases-toolbar-views-menu :is(button, .text-icon-button) {
+  font-size: 12px;
+  font-weight: 600;
+  height: 24px;
+  padding: 0;
+}
+
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) {
+  padding: 8px 10px;
+}
+
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) > .bases-table-container {
+  min-height: 32px;
+}
+
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) > .bases-table-container::after {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.theme-dark .area-hub .ah-ring-arc,
+  body.theme-dark .area-hub a.ah-home-link,
+  body.theme-dark .area-hub .ah-slot-actions button.ah-action-btn,
+  body.theme-dark .area-hub .bases-embed .bases-header .bases-toolbar > :not(.bases-toolbar-views-menu):not(:first-child),
+  body.theme-dark .area-hub .bases-embed .bases-header .bases-toolbar > :not(.bases-toolbar-views-menu):not(:first-child) :is(button, .text-icon-button, .clickable-icon) {
+    transition: none;
+  }
+}
+/* #endregion */
+
+/* #region 10: Daily Note Worksheet (.note-daily, Reading View + Live Preview) */
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-daily:not(.home-bento) {
+  --inline-title-size: 12px;
+  --inline-title-weight: 450;
+  --inline-title-line-height: 1.35;
+  --inline-title-color: var(--text-faint);
+  --inline-title-margin-bottom: 4px;
+  --h1-size: 26px;
+  --h1-weight: 650;
+  --h1-line-height: 1.2;
+  --h1-color: var(--text-normal);
+  --h2-size: 14px;
+  --h2-weight: 620;
+  --h2-line-height: 1.35;
+  --h2-color: var(--text-normal);
+}
+
+/* Content-fitted daily sheet without oversized empty bottom expanse */
+body.theme-dark .markdown-preview-view.note-daily.is-readable-line-width:not(.home-bento) > .markdown-preview-sizer,
+body.theme-dark .markdown-source-view.mod-cm6.note-daily.is-readable-line-width:not(.home-bento) .cm-sizer {
+  min-height: 0;
+  padding: 30px 44px 38px;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .cm-content {
+  padding-bottom: 24px;
+}
+
+/* Quiet mono date index (YYYY-MM-DD) above day heading */
+body.theme-dark .workspace-leaf-content[data-type="markdown"]:not(:has(.home-bento)) :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-daily .inline-title {
+  font-family: var(--font-monospace);
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  text-shadow: none;
+}
+
+/* Day heading H1 */
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 {
+  margin-top: 0;
+}
+
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) h1 {
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 26px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--text-normal);
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header.HyperMD-header-1 {
+  margin-top: 0;
+  padding-top: 0;
+  padding-bottom: 6px;
+  font-size: 26px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--text-normal);
+}
+
+/* Navigation pills row immediately after H1 (Reading View) */
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p {
+  --link-color: var(--text-muted);
+  --link-color-hover: var(--text-normal);
+  --link-unresolved-color: var(--text-muted);
+  --link-unresolved-opacity: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--lifeos-border-subtle);
+}
+
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p > a.internal-link,
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p > a.internal-link.is-unresolved {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-radius: 7px;
+  background-color: rgba(169, 177, 214, 0.08);
+  border: 1px solid rgba(169, 177, 214, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  opacity: 1;
+  font-family: var(--font-interface);
+  font-size: 12px;
+  font-weight: 520;
+  letter-spacing: 0.008em;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 140ms var(--ease-ui),
+    border-color 140ms var(--ease-ui),
+    color 140ms var(--ease-ui);
+}
+
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p > a.internal-link:hover,
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p > a.internal-link.is-unresolved:hover {
+  background-color: rgba(169, 177, 214, 0.16);
+  border-color: rgba(169, 177, 214, 0.30);
+  color: var(--text-normal);
+  opacity: 1;
+  text-decoration: none;
+}
+
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p > a.internal-link:focus:not(:focus-visible) {
+  outline: none;
+}
+
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p > a.internal-link:focus-visible {
+  outline: 2px solid var(--note-accent, var(--sphere-tech));
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--lo-focus-halo);
+}
+
+/* Navigation pills row immediately after H1 (Live Preview, non-active line) */
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active):has(.cm-hmd-internal-link) {
+  --link-color: var(--text-muted);
+  --link-color-hover: var(--text-normal);
+  --link-unresolved-color: var(--text-muted);
+  --link-unresolved-opacity: 1;
+  padding-top: 2px;
+  padding-bottom: 14px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--lifeos-border-subtle);
+  line-height: 28px;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link,
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link.is-unresolved {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  margin-right: 4px;
+  border-radius: 7px;
+  background-color: rgba(169, 177, 214, 0.08);
+  border: 1px solid rgba(169, 177, 214, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  opacity: 1;
+  font-family: var(--font-interface);
+  font-size: 12px;
+  font-weight: 520;
+  letter-spacing: 0.008em;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--ease-ui),
+    border-color 140ms var(--ease-ui),
+    color 140ms var(--ease-ui);
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link .cm-underline,
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link.is-unresolved .cm-underline {
+  color: var(--text-muted);
+  opacity: 1;
+  text-decoration: none;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link:hover,
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link.is-unresolved:hover {
+  background-color: rgba(169, 177, 214, 0.16);
+  border-color: rgba(169, 177, 214, 0.30);
+  color: var(--text-normal);
+  opacity: 1;
+  text-decoration: none;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link:hover .cm-underline,
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link.is-unresolved:hover .cm-underline {
+  color: var(--text-normal);
+  text-decoration: none;
+}
+
+/* Structural calm H2 section headings with quiet left accent bar (no heavy borders) */
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) h2 {
+  position: relative;
+  font-size: 14px;
+  font-weight: 620;
+  line-height: 1.35;
+  letter-spacing: 0.008em;
+  color: var(--text-normal);
+  margin-top: 24px;
+  margin-bottom: 8px;
+  padding-left: 10px;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) + .el-h2 > h2 {
+  margin-top: 20px;
+}
+
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) h2::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2px;
+  height: 12px;
+  border-radius: 999px;
+  background-color: color-mix(in oklch, var(--note-accent, var(--sphere-tech)) 46%, transparent);
+}
+
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) h2 > :is(.heading-collapse-indicator, .collapse-indicator) {
+  position: absolute;
+  left: -24px;
+  inset-inline-start: -24px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  margin-inline-start: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header.HyperMD-header-2 {
+  position: relative;
+  font-size: 14px;
+  font-weight: 620;
+  line-height: 1.35;
+  letter-spacing: 0.008em;
+  color: var(--text-normal);
+  margin-top: 0;
+  padding-top: 22px;
+  padding-left: 10px;
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+  border-bottom: none;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header.HyperMD-header-2::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 7px;
+  width: 2px;
+  height: 12px;
+  border-radius: 999px;
+  background-color: color-mix(in oklch, var(--note-accent, var(--sphere-tech)) 46%, transparent);
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header.HyperMD-header-2 > :is(.cm-fold-indicator, .collapse-indicator) {
+  position: absolute;
+  left: -24px;
+  inset-inline-start: -24px;
+  top: auto;
+  bottom: 5px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  margin-inline-start: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header.HyperMD-header-2 > .cm-fold-indicator .collapse-indicator {
+  position: static;
+  inset: auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Calm list, task & evening reflection rhythm (Reading View + Live Preview) */
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) :is(ul, ol) {
+  margin-top: 4px;
+  margin-bottom: 10px;
+}
+
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) li {
+  line-height: 1.55;
+  margin-bottom: 4px;
+}
+
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) li.task-list-item {
+  margin-bottom: 5px;
+}
+
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) li > strong:first-child,
+body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) li > p > strong:first-child {
+  color: var(--text-muted);
+  font-weight: 560;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-list-line {
+  line-height: 1.55;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-list-line .cm-strong {
+  color: var(--text-muted);
+  font-weight: 560;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p > a.internal-link,
+  body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link {
+    transition: none;
+  }
+}
+/* #endregion */
