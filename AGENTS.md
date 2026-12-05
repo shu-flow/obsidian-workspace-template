@@ -1,0 +1,22 @@
+# LifeOS Vault Rules (Obsidian 1.15.1 · Windows 11 Desktop)
+
+- Keep vault content, YAML keys, and system filenames in English.
+- Desktop only (`1920×1080 @ 100%`): never add mobile/phone CSS or hacks.
+- Folders: `01_Areas`, `02_Projects`, `03_Resources`, `04_Daily`, `06_Archive`, `98_Bases`, `99_Meta` (`Views/` for `dv.view()`, strictly separate from `Scripts/`).
+- Stack: Default dark theme + pure CSS snippets (`00-`..`40-`); plugins: `dataview`, `templater-obsidian`, `task-count` + core `Bases`. Never install plugins or external themes without request.
+- Verification: after any JS/CSS/YAML/template edit, run `node 99_Meta/Scripts/validate-lifeos.mjs` and confirm `0 failed`.
+- Never rename or move `.md` via shell; instruct renaming inside Obsidian and auditing `98_Bases/*.base`.
+- Safe names (Win/Linux): no `/\:*?"<>|#^[]`, emoji, double dots, or trailing dots/spaces; Latin without spaces for system files.
+- Flat YAML only (no nested objects); quote internal links with 1-word sphere aliases (`area: "[[01_Areas/Tech|Tech]]"`). Never add `#`-anchors to links pointing to `01_Areas/*` (breaks `.area-hub` Hover Preview).
+- Required YAML: `type` (`area`|`project`|`note`|`resource`|`article`|`video`|`repo`|`daily`|`profile`), `created` (`YYYY-MM-DD`, `date` in `daily`, optional in `profile`). Project deadline field is `due` (`YYYY-MM-DD`, never `deadline`).
+- Project statuses are exact Title Case: `Active`, `Backlog`, `Paused`, `Done`, `Archived`.
+- Contracts & invariants:
+  - Keep `## Tasks` exact in `04_Daily/*.md` (used by `+ Task` / `Alt+T`).
+  - Keep `window.__lifeosRhythm` (in `startup-lifeos.md`) and `window.__lifeosRhythmCache` (in `00_Home.md`) consistent without breaking the home 14d/28d chart.
+  - Forbid legacy keys (`area_code`, `banner`, `icon`), deprecated JS `.contains()` (use `.includes()`), and `aria-label` on SVG (`aria-hidden="true"` only).
+  - Project import schema (`02_Projects/<Name>.md`):
+    - Required YAML: `type: project`, `title`, `area: "[[01_Areas/<Slug>|<Sphere>]]"`, `cover: "[[99_Meta/Covers/area-<slug>.svg]]"`, `status` (`Active`|`Backlog`|`Paused`|`Done`|`Archived`), `priority` (`Critical`|`High`|`Medium`|`Low`), `created: YYYY-MM-DD`, `due` (optional `YYYY-MM-DD`, emitted empty as `due:` when unset), `tasks_done: 0`, `tasks_total: 0`, `tasks_uncompleted: 0`, `cssclasses: [note-project, sphere-<slug>]`.
+    - Required body sections: `## Tasks` (for `+ Task` / `Alt+T` append and `task-count`) and `## Related Notes` with `![[98_Bases/Related.base]]`.
+    - Visibility: `Active` projects appear on `00_Home.md` (Active Cards) and in `+ Task` destination picker; `Paused`/`Backlog` appear in area hubs (`openProjects`) and `98_Bases/Projects.base` (not on Home).
+    - Keep `###` subheadings inside `## Tasks` safe (task append stops only at `^#{1,2}\s`).
+- Never modify `.obsidian/workspace.json`, `.obsidian/workspace-mobile.json`, or `.trash/`.

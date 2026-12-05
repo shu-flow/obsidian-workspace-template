@@ -1,24 +1,37 @@
-# Obsidian: эфемерные конфиги и кэши
+# Personal vault content (keep folder structure via .gitkeep)
+02_Projects/*
+!02_Projects/.gitkeep
+03_Resources/*
+!03_Resources/.gitkeep
+04_Daily/*
+!04_Daily/.gitkeep
+06_Archive/*
+!06_Archive/.gitkeep
+99_Meta/Attachments/*
+!99_Meta/Attachments/.gitkeep
+
+# Obsidian: ephemeral configs, caches, and plugin binaries
 .obsidian/workspace.json
+.obsidian/workspaces.json
 .obsidian/workspace-mobile.json
 .obsidian/graph.json
 .obsidian/cache
+.obsidian/plugins/*/main.js
+.obsidian/plugins/*/styles.css
 .obsidian*/plugins/*/data.json.bak
 .obsidian*/plugins/**/cache/
 .obsidian*/plugins/**/*.log
-.obsidian/plugins/*/main.js
-.obsidian/plugins/*/manifest.json
-.obsidian/plugins/*/styles.css
 
-# Корзина и Syncthing
+# Trash and Syncthing
 .trash/
 .stfolder/
 .stversions/
 .stignore
 *.sync-conflict-*
 
-# Тяжёлые вложения и бинарные медиа/архивы
+# Heavy attachments and binary media/archives
 99_Meta/Attachments/Heavy/*
+!99_Meta/Attachments/Heavy/
 !99_Meta/Attachments/Heavy/.gitkeep
 *.zip
 *.7z
@@ -31,7 +44,7 @@
 *.avi
 *.iso
 
-# Временные файлы и системный мусор ОС
+# Temporary files and OS clutter
 Thumbs.db
 desktop.ini
 .DS_Store

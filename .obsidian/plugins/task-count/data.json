@@ -23,5 +23,5 @@
   "allTNAndCheckboxTasksCount": "tn_and_checkbox_tasks",
   "completedTNAndCheckboxTasksCount": "tn_and_checkbox_tasks_completed",
   "uncompletedTNAndCheckboxTasksCount": "tn_and_checkbox_tasks_uncompleted",
-  "autoTasksCount": false
+  "autoTasksCount": true
 }

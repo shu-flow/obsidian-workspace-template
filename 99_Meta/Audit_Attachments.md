@@ -1,10 +1,10 @@
 ---
 type: note
-title: "Аудит вложений"
+title: "Audit Attachments"
 created: 2026-11-29
 ---
 
-Поиск неиспользуемых файлов в `99_Meta/Attachments` (без `99_Meta/Attachments/Heavy/`) по двум сигналам: граф `metadataCache.resolvedLinks` и точный поиск ссылок (`[[...]]`, `](...)`, `src=`) по всем `.md` и `.base` (включая URL-кодированные имена).
+Finds unused files in `99_Meta/Attachments` (excluding `99_Meta/Attachments/Heavy/`) using two signals: the `metadataCache.resolvedLinks` graph and exact reference scanning (`[[...]]`, `](...)`, `src=`) across all `.md` and `.base` files (including URL-encoded filenames).
 
 ```dataviewjs
 const rootPrefix = "99_Meta/Attachments/";
@@ -14,9 +14,9 @@ const selfPath = "99_Meta/Audit_Attachments.md";
 const escapeRegExp = (str) => String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const formatBytes = (bytes) => {
-  if (!Number.isFinite(bytes) || bytes < 1024) return `${bytes || 0} Б`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} МБ`;
+  if (!Number.isFinite(bytes) || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 };
 
 const scanAndRender = async () => {
@@ -29,9 +29,9 @@ const scanAndRender = async () => {
   toolbar.style.gap = "12px";
   toolbar.style.marginBottom = "12px";
 
-  const statusEl = toolbar.createSpan({ text: "Сканирование вложений..." });
+  const statusEl = toolbar.createSpan({ text: "Scanning attachments..." });
   const refreshBtn = toolbar.createEl("button", {
-    text: "Пересканировать",
+    text: "Rescan",
     attr: { type: "button" }
   });
   refreshBtn.addEventListener("click", () => scanAndRender());
@@ -39,7 +39,7 @@ const scanAndRender = async () => {
   const attachmentFiles = app.vault
     .getFiles()
     .filter((f) => f.path.startsWith(rootPrefix) && !f.path.startsWith(heavyPrefix) && f.name !== ".gitkeep")
-    .sort((a, b) => a.path.localeCompare(b.path, "ru"));
+    .sort((a, b) => a.path.localeCompare(b.path, "en"));
 
   const resolvedTargets = new Set();
   const resolvedLinks = app.metadataCache.resolvedLinks || {};
@@ -104,19 +104,19 @@ const scanAndRender = async () => {
   }
 
   const totalBytes = orphans.reduce((sum, f) => sum + (f.stat?.size || 0), 0);
-  statusEl.textContent = `Всего вложений: ${attachmentFiles.length} · Сирот: ${orphans.length} (${formatBytes(totalBytes)})`;
+  statusEl.textContent = `Total attachments: ${attachmentFiles.length} · Orphans: ${orphans.length} (${formatBytes(totalBytes)})`;
 
   if (orphans.length === 0) {
-    dv.paragraph("Неиспользуемых вложений не найдено.");
+    dv.paragraph("No unused attachments found.");
     return;
   }
 
   const table = dv.container.createEl("table");
   const thead = table.createEl("thead");
   const headRow = thead.createEl("tr");
-  headRow.createEl("th", { text: "Файл" });
-  headRow.createEl("th", { text: "Размер" });
-  headRow.createEl("th", { text: "Действие" });
+  headRow.createEl("th", { text: "File" });
+  headRow.createEl("th", { text: "Size" });
+  headRow.createEl("th", { text: "Action" });
 
   const tbody = table.createEl("tbody");
   for (const file of orphans) {
@@ -128,31 +128,31 @@ const scanAndRender = async () => {
 
     const actionTd = tr.createEl("td");
     const trashBtn = actionTd.createEl("button", {
-      text: "В корзину",
+      text: "Move to Trash",
       attr: { type: "button" }
     });
 
     trashBtn.addEventListener("click", async () => {
       trashBtn.disabled = true;
-      trashBtn.textContent = "Удаление...";
+      trashBtn.textContent = "Deleting...";
       try {
         const res = await app.fileManager.trashFile(file);
         const stillExists = Boolean(app.vault.getAbstractFileByPath(file.path));
         const ok = res === false ? false : !stillExists;
         if (!ok) {
           trashBtn.disabled = false;
-          trashBtn.textContent = "В корзину";
-          new Notice(`Не удалось переместить ${file.name} в корзину.`, 3500);
+          trashBtn.textContent = "Move to Trash";
+          new Notice(`Failed to move ${file.name} to trash.`, 3500);
           return;
         }
         tr.remove();
-        new Notice(`Перемещено в корзину: ${file.name}`, 2500);
+        new Notice(`Moved to trash: ${file.name}`, 2500);
         await scanAndRender();
       } catch (err) {
         trashBtn.disabled = false;
-        trashBtn.textContent = "В корзину";
+        trashBtn.textContent = "Move to Trash";
         console.error("LifeOS trashFile error:", err);
-        new Notice(`Ошибка удаления ${file.name}: ${err?.message || err}`, 3500);
+        new Notice(`Error deleting ${file.name}: ${err?.message || err}`, 3500);
       }
     });
   }

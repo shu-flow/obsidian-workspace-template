@@ -37,11 +37,6 @@ body.theme-dark {
   --color-purple: #bb9af7;
   --color-pink: #e889b5;
 
-  /* Native accent HSL */
-  --accent-h: 221;
-  --accent-s: 89%;
-  --accent-l: 72%;
-
   /* Typography & links (APCA-calibrated for Tokyo Night dark glass) */
   --text-normal: #eef2ff;
   --text-muted: #c8d3f5;
@@ -75,10 +70,10 @@ body.theme-dark {
   --lifeos-error: oklch(0.812 0.104 20);
   --lifeos-quote: oklch(0.800 0.048 268);
 
-  /* Priorities (semantic aliases over OKLCH tokens) */
-  --prio-critical: var(--lifeos-error);
-  --prio-high: var(--sphere-hobby);
-  --prio-medium: var(--sphere-career);
+  /* Priorities (vivid OKLCH semantic tokens) */
+  --prio-critical: oklch(0.64 0.25 22);
+  --prio-high: oklch(0.73 0.21 48);
+  --prio-medium: oklch(0.86 0.19 95);
   --prio-low: var(--lifeos-quote);
 
   /* Project statuses */
@@ -223,59 +218,20 @@ body {
 }
 
 /* Contextual sphere accent overrides (re-declared per class to avoid body inheritance freeze) */
-body.theme-dark .sphere-tech {
-  --note-accent: var(--sphere-tech);
-  --note-accent-hover: color-mix(in oklch, var(--sphere-tech) 84%, white);
-  --note-accent-bg: var(--sphere-tech-bg);
-  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-tech) 20%, transparent);
-  --note-accent-border: var(--sphere-tech-border);
-  --note-accent-glow: color-mix(in oklch, var(--sphere-tech) 14%, transparent);
+body.theme-dark :is(.sphere-tech, .sphere-career, .sphere-study, .sphere-health, .sphere-hobby, .sphere-life) {
+  --note-accent: var(--sphere-accent);
+  --note-accent-hover: color-mix(in oklch, var(--sphere-accent) 84%, white);
+  --note-accent-bg: color-mix(in oklch, var(--sphere-accent) 12%, transparent);
+  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-accent) 20%, transparent);
+  --note-accent-border: color-mix(in oklch, var(--sphere-accent) 34%, transparent);
+  --note-accent-glow: color-mix(in oklch, var(--sphere-accent) 14%, transparent);
 }
-
-body.theme-dark .sphere-career {
-  --note-accent: var(--sphere-career);
-  --note-accent-hover: color-mix(in oklch, var(--sphere-career) 84%, white);
-  --note-accent-bg: var(--sphere-career-bg);
-  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-career) 20%, transparent);
-  --note-accent-border: var(--sphere-career-border);
-  --note-accent-glow: color-mix(in oklch, var(--sphere-career) 14%, transparent);
-}
-
-body.theme-dark .sphere-study {
-  --note-accent: var(--sphere-study);
-  --note-accent-hover: color-mix(in oklch, var(--sphere-study) 84%, white);
-  --note-accent-bg: var(--sphere-study-bg);
-  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-study) 20%, transparent);
-  --note-accent-border: var(--sphere-study-border);
-  --note-accent-glow: color-mix(in oklch, var(--sphere-study) 14%, transparent);
-}
-
-body.theme-dark .sphere-health {
-  --note-accent: var(--sphere-health);
-  --note-accent-hover: color-mix(in oklch, var(--sphere-health) 84%, white);
-  --note-accent-bg: var(--sphere-health-bg);
-  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-health) 20%, transparent);
-  --note-accent-border: var(--sphere-health-border);
-  --note-accent-glow: color-mix(in oklch, var(--sphere-health) 14%, transparent);
-}
-
-body.theme-dark .sphere-hobby {
-  --note-accent: var(--sphere-hobby);
-  --note-accent-hover: color-mix(in oklch, var(--sphere-hobby) 84%, white);
-  --note-accent-bg: var(--sphere-hobby-bg);
-  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-hobby) 20%, transparent);
-  --note-accent-border: var(--sphere-hobby-border);
-  --note-accent-glow: color-mix(in oklch, var(--sphere-hobby) 14%, transparent);
-}
-
-body.theme-dark .sphere-life {
-  --note-accent: var(--sphere-life);
-  --note-accent-hover: color-mix(in oklch, var(--sphere-life) 84%, white);
-  --note-accent-bg: var(--sphere-life-bg);
-  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-life) 20%, transparent);
-  --note-accent-border: var(--sphere-life-border);
-  --note-accent-glow: color-mix(in oklch, var(--sphere-life) 14%, transparent);
-}
+body.theme-dark .sphere-tech { --sphere-accent: var(--sphere-tech); }
+body.theme-dark .sphere-career { --sphere-accent: var(--sphere-career); }
+body.theme-dark .sphere-study { --sphere-accent: var(--sphere-study); }
+body.theme-dark .sphere-health { --sphere-accent: var(--sphere-health); }
+body.theme-dark .sphere-hobby { --sphere-accent: var(--sphere-hobby); }
+body.theme-dark .sphere-life { --sphere-accent: var(--sphere-life); }
 /* #endregion */
 
 /* #region 2: Wallpaper Backdrop & Seamless Transparent Shell */
@@ -603,8 +559,8 @@ body.theme-dark .modal :is(
 }
 
 .lifeos-modal {
-  width: min(560px, 100%);
-  max-width: 560px;
+  width: min(480px, 100%);
+  max-width: 480px;
   max-height: min(86vh, 660px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -649,8 +605,8 @@ body.theme-dark :is(.lifeos-modal, .lifeos-cal-popover) :is(button, input) {
 }
 
 .lifeos-modal--compact {
-  width: min(432px, 100%);
-  max-width: 432px;
+  width: min(480px, 100%);
+  max-width: 480px;
 }
 
 .lifeos-modal-header {
@@ -716,9 +672,20 @@ body.theme-dark .lifeos-modal button.lifeos-modal-close:hover {
 
 .lifeos-modal-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-columns: max-content 156px;
+  justify-content: space-between;
   gap: 12px;
   align-items: start;
+}
+
+.lifeos-modal-row .lifeos-modal-chips {
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 440px) {
+  .lifeos-modal-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .lifeos-modal-label {
@@ -774,15 +741,23 @@ body.theme-dark .lifeos-modal input.lifeos-modal-input:is(:focus, :focus-visible
   width: 100%;
 }
 
+/* Shared button reset across modal & calendar controls */
+body.theme-dark .lifeos-modal button:is(.lifeos-date-trigger, .lifeos-date-clear, .lifeos-modal-chip, .lifeos-modal-btn),
+body.theme-dark .lifeos-cal-popover button:is(.lifeos-cal-nav, .lifeos-cal-year-btn, .lifeos-cal-day, .lifeos-cal-year-item, .lifeos-cal-quick) {
+  background-image: none;
+  box-shadow: none;
+  cursor: pointer;
+  line-height: 1;
+}
+
 body.theme-dark .lifeos-modal button.lifeos-date-trigger {
   width: 100%;
-  height: 36px;
+  height: 28px;
   padding: 0 10px 0 11px;
   box-sizing: border-box;
   border-radius: 8px;
   border: 1px solid var(--lifeos-sheet-border);
   background-color: color-mix(in oklch, var(--lifeos-bg-deep) 82%, var(--lifeos-bg-base));
-  background-image: none;
   color: var(--text-normal);
   font-size: 13px;
   font-weight: 480;
@@ -792,17 +767,10 @@ body.theme-dark .lifeos-modal button.lifeos-date-trigger {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  cursor: pointer;
-  box-shadow: none;
-  transition:
-    border-color 140ms var(--ease-ui),
-    box-shadow 140ms var(--ease-ui),
-    background-color 140ms var(--ease-ui);
+  transition: border-color 140ms var(--ease-ui), box-shadow 140ms var(--ease-ui), background-color 140ms var(--ease-ui);
 }
 
-.lifeos-date-control.has-value button.lifeos-date-trigger {
-  padding-right: 10px;
-}
+.lifeos-date-control.has-value button.lifeos-date-trigger { padding-right: 10px; }
 
 .lifeos-date-value {
   min-width: 0;
@@ -815,13 +783,8 @@ body.theme-dark .lifeos-modal button.lifeos-date-trigger {
   font-feature-settings: "tnum" 1;
 }
 
-.lifeos-date-control.has-value .lifeos-date-value {
-  padding-right: 22px;
-}
-
-.lifeos-date-value.is-placeholder {
-  color: var(--text-faint);
-}
+.lifeos-date-control.has-value .lifeos-date-value { padding-right: 22px; }
+.lifeos-date-value.is-placeholder { color: var(--text-faint); }
 
 .lifeos-date-icon {
   display: inline-flex;
@@ -842,6 +805,18 @@ body.theme-dark .lifeos-modal button.lifeos-date-trigger.is-open {
   background-color: var(--lifeos-bg-deep);
 }
 
+body.theme-dark .lifeos-modal button.lifeos-date-clear,
+body.theme-dark .lifeos-cal-popover button.lifeos-cal-nav {
+  padding: 0;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 140ms var(--ease-ui), color 140ms var(--ease-ui);
+}
+
 body.theme-dark .lifeos-modal button.lifeos-date-clear {
   position: absolute;
   right: 30px;
@@ -849,28 +824,12 @@ body.theme-dark .lifeos-modal button.lifeos-date-clear {
   transform: translateY(-50%);
   width: 20px;
   height: 20px;
-  padding: 0;
   border-radius: 6px;
-  border: 1px solid transparent;
-  background-color: transparent;
-  background-image: none;
-  color: var(--text-muted);
   font-size: 14px;
   font-weight: 400;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: none;
-  transition:
-    background-color 140ms var(--ease-ui),
-    color 140ms var(--ease-ui);
 }
 
-body.theme-dark .lifeos-modal button.lifeos-date-clear[hidden] {
-  display: none;
-}
+body.theme-dark .lifeos-modal button.lifeos-date-clear[hidden] { display: none; }
 
 body.theme-dark .lifeos-modal button.lifeos-date-clear:hover {
   background-color: color-mix(in oklch, var(--text-normal) 10%, transparent);
@@ -888,9 +847,7 @@ body.theme-dark .lifeos-modal button.lifeos-date-clear:hover {
   border-radius: 12px;
   background-color: color-mix(in oklch, var(--lifeos-bg-elev) 90%, var(--lifeos-bg-base));
   border: 1px solid var(--lifeos-sheet-border);
-  box-shadow:
-    var(--lifeos-sheet-specular),
-    0 20px 48px -12px oklch(0.08 0.015 275 / 0.80);
+  box-shadow: var(--lifeos-sheet-specular), 0 20px 48px -12px oklch(0.08 0.015 275 / 0.80);
   color: var(--text-normal);
   font-family: var(--font-interface);
   font-synthesis: none;
@@ -912,22 +869,8 @@ body.theme-dark .lifeos-modal button.lifeos-date-clear:hover {
 body.theme-dark .lifeos-cal-popover button.lifeos-cal-nav {
   width: 26px;
   height: 26px;
-  padding: 0;
   border-radius: 7px;
-  border: 1px solid transparent;
-  background-color: transparent;
-  background-image: none;
-  color: var(--text-muted);
   font-size: 16px;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: none;
-  transition:
-    background-color 140ms var(--ease-ui),
-    color 140ms var(--ease-ui);
 }
 
 body.theme-dark .lifeos-cal-popover button.lifeos-cal-nav:hover:not(:disabled) {
@@ -958,40 +901,34 @@ body.theme-dark .lifeos-cal-popover button.lifeos-cal-nav:disabled {
   white-space: nowrap;
 }
 
+body.theme-dark .lifeos-cal-popover button:is(.lifeos-cal-year-btn, .lifeos-cal-quick) {
+  border: 1px solid var(--lifeos-border-subtle);
+  background-color: color-mix(in oklch, var(--lifeos-bg-base) 56%, transparent);
+  color: var(--text-normal);
+}
+
 body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-btn {
   height: 24px;
   padding: 0 7px;
   border-radius: 6px;
-  border: 1px solid var(--lifeos-border-subtle);
-  background-color: color-mix(in oklch, var(--lifeos-bg-base) 56%, transparent);
-  background-image: none;
-  color: var(--text-normal);
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
-  line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  box-shadow: none;
-  transition:
-    background-color 140ms var(--ease-ui),
-    border-color 140ms var(--ease-ui),
-    color 140ms var(--ease-ui);
+  transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui), color 140ms var(--ease-ui);
 }
 
-body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-btn:hover,
-body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-btn.is-open {
+body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-btn:is(:hover, .is-open) {
   background-color: color-mix(in oklch, var(--sphere-tech) 14%, transparent);
   border-color: color-mix(in oklch, var(--sphere-tech) 44%, transparent);
   color: var(--text-normal);
   box-shadow: none;
 }
 
-.lifeos-cal-weekdays,
-.lifeos-cal-grid {
+:is(.lifeos-cal-weekdays, .lifeos-cal-grid) {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 2px;
@@ -1003,11 +940,7 @@ body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-btn.is-open {
   gap: 4px;
 }
 
-.lifeos-cal-weekdays[hidden],
-.lifeos-cal-grid[hidden],
-.lifeos-cal-years-grid[hidden] {
-  display: none;
-}
+:is(.lifeos-cal-weekdays, .lifeos-cal-grid, .lifeos-cal-years-grid)[hidden] { display: none; }
 
 .lifeos-cal-weekday {
   height: 22px;
@@ -1021,33 +954,24 @@ body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-btn.is-open {
   user-select: none;
 }
 
-body.theme-dark .lifeos-cal-popover button.lifeos-cal-day,
-body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-item {
+body.theme-dark .lifeos-cal-popover button:is(.lifeos-cal-day, .lifeos-cal-year-item) {
   height: 30px;
   padding: 0;
   border-radius: 7px;
   border: 1px solid transparent;
   background-color: transparent;
-  background-image: none;
   color: var(--text-normal);
   font-size: 12.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
-  line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  box-shadow: none;
-  transition:
-    background-color 120ms var(--ease-ui),
-    border-color 120ms var(--ease-ui),
-    color 120ms var(--ease-ui);
+  transition: background-color 120ms var(--ease-ui), border-color 120ms var(--ease-ui), color 120ms var(--ease-ui);
 }
 
-body.theme-dark .lifeos-cal-popover button.lifeos-cal-day:hover:not(:disabled),
-body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-item:hover {
+body.theme-dark .lifeos-cal-popover button:is(.lifeos-cal-day, .lifeos-cal-year-item):hover:not(:disabled) {
   background-color: color-mix(in oklch, var(--text-normal) 8%, transparent);
   border-color: transparent;
   color: var(--text-normal);
@@ -1059,16 +983,13 @@ body.theme-dark .lifeos-cal-popover button.lifeos-cal-day.is-outside {
   opacity: 0.6;
 }
 
-body.theme-dark .lifeos-cal-popover button.lifeos-cal-day.is-today,
-body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-item.is-today {
+body.theme-dark .lifeos-cal-popover button:is(.lifeos-cal-day, .lifeos-cal-year-item).is-today {
   border-color: color-mix(in oklch, var(--sphere-tech) 54%, transparent);
   color: var(--text-normal);
 }
 
-body.theme-dark .lifeos-cal-popover button.lifeos-cal-day.is-selected,
-body.theme-dark .lifeos-cal-popover button.lifeos-cal-day.is-selected:hover:not(:disabled),
-body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-item.is-selected,
-body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-item.is-selected:hover {
+body.theme-dark .lifeos-cal-popover button:is(.lifeos-cal-day, .lifeos-cal-year-item).is-selected,
+body.theme-dark .lifeos-cal-popover button:is(.lifeos-cal-day, .lifeos-cal-year-item).is-selected:hover:not(:disabled) {
   background-color: color-mix(in oklch, var(--sphere-tech) 24%, var(--lifeos-bg-elev));
   border-color: color-mix(in oklch, var(--sphere-tech) 64%, transparent);
   color: var(--text-normal);
@@ -1094,20 +1015,10 @@ body.theme-dark .lifeos-cal-popover button.lifeos-cal-quick {
   height: 26px;
   padding: 0 8px;
   border-radius: 7px;
-  border: 1px solid var(--lifeos-border-subtle);
-  background-color: color-mix(in oklch, var(--lifeos-bg-base) 56%, transparent);
-  background-image: none;
-  color: var(--text-normal);
   font-size: 11.5px;
   font-weight: 540;
   letter-spacing: 0.005em;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: none;
-  transition:
-    background-color 120ms var(--ease-ui),
-    border-color 120ms var(--ease-ui),
-    color 120ms var(--ease-ui);
+  transition: background-color 120ms var(--ease-ui), border-color 120ms var(--ease-ui), color 120ms var(--ease-ui);
 }
 
 body.theme-dark .lifeos-cal-popover button.lifeos-cal-quick:hover {
@@ -1145,20 +1056,12 @@ body.theme-dark .lifeos-modal button.lifeos-modal-chip {
   border-radius: 999px;
   border: 1px solid var(--lifeos-border-subtle);
   background-color: color-mix(in oklch, var(--lifeos-bg-elev) 48%, transparent);
-  background-image: none;
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 540;
   letter-spacing: 0.004em;
-  line-height: 1;
   white-space: nowrap;
-  cursor: pointer;
-  box-shadow: none;
-  transition:
-    background-color 140ms var(--ease-ui),
-    border-color 140ms var(--ease-ui),
-    color 140ms var(--ease-ui),
-    transform 220ms var(--ease-spring-snappy);
+  transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui), color 140ms var(--ease-ui), transform 220ms var(--ease-spring-snappy);
 }
 
 body.theme-dark .lifeos-modal button.lifeos-modal-chip:hover {
@@ -1168,9 +1071,7 @@ body.theme-dark .lifeos-modal button.lifeos-modal-chip:hover {
   box-shadow: none;
 }
 
-body.theme-dark .lifeos-modal button.lifeos-modal-chip:active {
-  transform: scale(0.97);
-}
+body.theme-dark .lifeos-modal button.lifeos-modal-chip:active { transform: scale(0.97); }
 
 body.theme-dark .lifeos-modal button.lifeos-modal-chip.is-selected {
   background-color: color-mix(in oklch, var(--sphere-tech) 18%, transparent);
@@ -1186,13 +1087,8 @@ body.theme-dark .lifeos-modal button.lifeos-modal-chip.is-selected {
   flex-shrink: 0;
 }
 
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-sphere] {
-  padding: 0 8px;
-}
-
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-sphere] .lifeos-modal-chip-dot {
-  background-color: var(--sphere-color);
-}
+body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-sphere] { padding: 0 8px; }
+body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-sphere] .lifeos-modal-chip-dot { background-color: var(--sphere-color); }
 
 body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-sphere].is-selected {
   background-color: color-mix(in oklch, var(--sphere-color) 18%, transparent);
@@ -1200,24 +1096,19 @@ body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-sphere].is-selected 
   color: var(--text-normal);
 }
 
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status] {
-  border-radius: 6px;
-}
+body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status] { border-radius: 6px; }
+body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-prio] { border-radius: 5px; }
 
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-prio] {
-  border-radius: 5px;
-}
+body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-prio="critical"] { --chip-accent: var(--prio-critical); --chip-ico: var(--lo-ico-prio-critical); }
+body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-prio="high"] { --chip-accent: var(--prio-high); --chip-ico: var(--lo-ico-prio-high); }
+body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-prio="medium"] { --chip-accent: var(--prio-medium); --chip-ico: var(--lo-ico-prio-medium); }
+body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-prio="low"] { --chip-accent: var(--prio-low); --chip-ico: var(--lo-ico-prio-low); }
 
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-prio="critical"] { --chip-accent: var(--prio-critical); }
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-prio="high"] { --chip-accent: var(--prio-high); }
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-prio="medium"] { --chip-accent: var(--prio-medium); }
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-prio="low"] { --chip-accent: var(--prio-low); }
-
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="active"] { --chip-accent: var(--status-active); }
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="backlog"] { --chip-accent: var(--status-backlog); }
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="paused"] { --chip-accent: var(--status-paused); }
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="done"] { --chip-accent: var(--status-done); }
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="archived"] { --chip-accent: var(--status-archived); }
+body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="active"] { --chip-accent: var(--status-active); --chip-ico: var(--lo-ico-status-active); }
+body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="backlog"] { --chip-accent: var(--status-backlog); --chip-ico: var(--lo-ico-status-backlog); }
+body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="paused"] { --chip-accent: var(--status-paused); --chip-ico: var(--lo-ico-status-paused); }
+body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="done"] { --chip-accent: var(--status-done); --chip-ico: var(--lo-ico-status-done); }
+body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="archived"] { --chip-accent: var(--status-archived); --chip-ico: var(--lo-ico-status-archived); }
 
 body.theme-dark .lifeos-modal button.lifeos-modal-chip:is([data-prio], [data-status])::before {
   content: "";
@@ -1225,57 +1116,8 @@ body.theme-dark .lifeos-modal button.lifeos-modal-chip:is([data-prio], [data-sta
   height: 12px;
   flex-shrink: 0;
   background-color: var(--chip-accent);
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: 12px 12px;
-  mask-size: 12px 12px;
-}
-
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-prio="critical"]::before {
-  -webkit-mask-image: var(--lo-ico-prio-critical);
-  mask-image: var(--lo-ico-prio-critical);
-}
-
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-prio="high"]::before {
-  -webkit-mask-image: var(--lo-ico-prio-high);
-  mask-image: var(--lo-ico-prio-high);
-}
-
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-prio="medium"]::before {
-  -webkit-mask-image: var(--lo-ico-prio-medium);
-  mask-image: var(--lo-ico-prio-medium);
-}
-
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-prio="low"]::before {
-  -webkit-mask-image: var(--lo-ico-prio-low);
-  mask-image: var(--lo-ico-prio-low);
-}
-
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="active"]::before {
-  -webkit-mask-image: var(--lo-ico-status-active);
-  mask-image: var(--lo-ico-status-active);
-}
-
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="backlog"]::before {
-  -webkit-mask-image: var(--lo-ico-status-backlog);
-  mask-image: var(--lo-ico-status-backlog);
-}
-
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="paused"]::before {
-  -webkit-mask-image: var(--lo-ico-status-paused);
-  mask-image: var(--lo-ico-status-paused);
-}
-
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="done"]::before {
-  -webkit-mask-image: var(--lo-ico-status-done);
-  mask-image: var(--lo-ico-status-done);
-}
-
-body.theme-dark .lifeos-modal button.lifeos-modal-chip[data-status="archived"]::before {
-  -webkit-mask-image: var(--lo-ico-status-archived);
-  mask-image: var(--lo-ico-status-archived);
+  -webkit-mask: var(--chip-ico) center / 12px 12px no-repeat;
+  mask: var(--chip-ico) center / 12px 12px no-repeat;
 }
 
 body.theme-dark .lifeos-modal button.lifeos-modal-chip:is([data-prio], [data-status]).is-selected {
@@ -1291,9 +1133,7 @@ body.theme-dark .lifeos-modal button.lifeos-modal-chip:is([data-prio], [data-sta
   color: var(--lifeos-error);
 }
 
-.lifeos-modal-error:empty {
-  display: none;
-}
+.lifeos-modal-error:empty { display: none; }
 
 .lifeos-modal-footer {
   display: flex;
@@ -1326,31 +1166,16 @@ body.theme-dark .lifeos-modal button.lifeos-modal-btn {
   font-size: 12.5px;
   font-weight: 550;
   letter-spacing: 0.006em;
-  line-height: 1;
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   white-space: nowrap;
-  background-image: none;
-  box-shadow: none;
-  transition:
-    background-color 140ms var(--ease-ui),
-    border-color 140ms var(--ease-ui),
-    color 140ms var(--ease-ui),
-    transform 200ms var(--ease-spring-snappy),
-    opacity 140ms var(--ease-ui);
+  transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui), color 140ms var(--ease-ui), transform 200ms var(--ease-spring-snappy), opacity 140ms var(--ease-ui);
 }
 
-body.theme-dark .lifeos-modal button.lifeos-modal-btn:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-body.theme-dark .lifeos-modal button.lifeos-modal-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
+body.theme-dark .lifeos-modal button.lifeos-modal-btn:active:not(:disabled) { transform: scale(0.97); }
+body.theme-dark .lifeos-modal button.lifeos-modal-btn:disabled { opacity: 0.6; cursor: default; }
 
 body.theme-dark .lifeos-modal button.lifeos-modal-btn--primary {
   background-color: color-mix(in oklch, var(--sphere-tech) 18%, transparent);
@@ -1389,9 +1214,7 @@ body.theme-dark .lifeos-modal .lifeos-kbd {
   transition: opacity 140ms var(--ease-ui);
 }
 
-body.theme-dark .lifeos-modal.has-open-popover .lifeos-kbd {
-  opacity: 0.3;
-}
+body.theme-dark .lifeos-modal.has-open-popover .lifeos-kbd { opacity: 0.3; }
 
 .lifeos-modal-toggle {
   display: flex;
@@ -1404,14 +1227,10 @@ body.theme-dark .lifeos-modal.has-open-popover .lifeos-kbd {
   background-color: color-mix(in oklch, var(--lifeos-bg-elev) 42%, transparent);
   cursor: pointer;
   user-select: none;
-  transition:
-    background-color 140ms var(--ease-ui),
-    border-color 140ms var(--ease-ui);
+  transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui);
 }
 
-.lifeos-modal-toggle[hidden] {
-  display: none;
-}
+.lifeos-modal-toggle[hidden] { display: none; }
 
 .lifeos-modal-toggle:hover {
   background-color: color-mix(in oklch, var(--lifeos-bg-elev) 72%, transparent);
@@ -1439,29 +1258,6 @@ body.theme-dark .lifeos-modal.has-open-popover .lifeos-kbd {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
   white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lifeos-modal-backdrop,
-  .lifeos-modal,
-  .lifeos-cal-popover,
-  .lo-badge,
-  .lo-empty,
-  body.theme-dark .lifeos-modal .lifeos-kbd,
-  body.theme-dark .lifeos-modal button.lifeos-modal-chip,
-  body.theme-dark .lifeos-modal button.lifeos-modal-btn,
-  body.theme-dark .lifeos-modal button.lifeos-modal-close,
-  body.theme-dark .lifeos-modal input.lifeos-modal-input,
-  body.theme-dark .lifeos-modal button.lifeos-date-trigger,
-  body.theme-dark .lifeos-modal button.lifeos-date-clear,
-  body.theme-dark .lifeos-cal-popover button.lifeos-cal-nav,
-  body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-btn,
-  body.theme-dark .lifeos-cal-popover button.lifeos-cal-day,
-  body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-item,
-  body.theme-dark .lifeos-cal-popover button.lifeos-cal-quick {
-    animation: none;
-    transition: none;
-  }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -1552,28 +1348,28 @@ body.theme-dark [data-sphere="life"] { --sphere-color: var(--sphere-life); }
   border-radius: 5px;
 }
 
-.lo-badge[data-prio="critical"] { --lo-badge-accent: var(--prio-critical); }
-.lo-badge[data-prio="high"] { --lo-badge-accent: var(--prio-high); }
-.lo-badge[data-prio="medium"] { --lo-badge-accent: var(--prio-medium); }
-.lo-badge[data-prio="low"] { --lo-badge-accent: var(--prio-low); }
+.lo-badge[data-prio="critical"] { --lo-badge-accent: var(--prio-critical); --lo-badge-ico: var(--lo-ico-prio-critical); }
+.lo-badge[data-prio="high"] { --lo-badge-accent: var(--prio-high); --lo-badge-ico: var(--lo-ico-prio-high); }
+.lo-badge[data-prio="medium"] { --lo-badge-accent: var(--prio-medium); --lo-badge-ico: var(--lo-ico-prio-medium); }
+.lo-badge[data-prio="low"] { --lo-badge-accent: var(--prio-low); --lo-badge-ico: var(--lo-ico-prio-low); }
 
 /* Project statuses: capsule + 12x12 mask icon */
-.lo-badge[data-status="active"] { --lo-badge-accent: var(--status-active); }
-.lo-badge[data-status="backlog"] { --lo-badge-accent: var(--status-backlog); }
-.lo-badge[data-status="paused"] { --lo-badge-accent: var(--status-paused); }
-.lo-badge[data-status="done"] { --lo-badge-accent: var(--status-done); }
-.lo-badge[data-status="archived"] { --lo-badge-accent: var(--status-archived); }
+.lo-badge[data-status="active"] { --lo-badge-accent: var(--status-active); --lo-badge-ico: var(--lo-ico-status-active); }
+.lo-badge[data-status="backlog"] { --lo-badge-accent: var(--status-backlog); --lo-badge-ico: var(--lo-ico-status-backlog); }
+.lo-badge[data-status="paused"] { --lo-badge-accent: var(--status-paused); --lo-badge-ico: var(--lo-ico-status-paused); }
+.lo-badge[data-status="done"] { --lo-badge-accent: var(--status-done); --lo-badge-ico: var(--lo-ico-status-done); }
+.lo-badge[data-status="archived"] { --lo-badge-accent: var(--status-archived); --lo-badge-ico: var(--lo-ico-status-archived); }
 
 /* Resource statuses: capsule + 12x12 mask icon */
-.lo-badge[data-res-status="inbox"] { --lo-badge-accent: var(--res-inbox); }
-.lo-badge[data-res-status="reading"] { --lo-badge-accent: var(--res-reading); }
-.lo-badge[data-res-status="processed"] { --lo-badge-accent: var(--res-processed); }
+.lo-badge[data-res-status="inbox"] { --lo-badge-accent: var(--res-inbox); --lo-badge-ico: var(--lo-ico-res-inbox); }
+.lo-badge[data-res-status="reading"] { --lo-badge-accent: var(--res-reading); --lo-badge-ico: var(--lo-ico-res-reading); }
+.lo-badge[data-res-status="processed"] { --lo-badge-accent: var(--res-processed); --lo-badge-ico: var(--lo-ico-status-done); }
 
 /* Deadlines */
-.lo-badge[data-due="overdue"] { --lo-badge-accent: var(--due-overdue); }
-.lo-badge[data-due="today"] { --lo-badge-accent: var(--due-today); }
-.lo-badge[data-due="soon"] { --lo-badge-accent: var(--due-soon); }
-.lo-badge[data-due="done"] { --lo-badge-accent: var(--due-done); }
+.lo-badge[data-due="overdue"] { --lo-badge-accent: var(--due-overdue); --lo-badge-ico: var(--lo-ico-due-clock); }
+.lo-badge[data-due="today"] { --lo-badge-accent: var(--due-today); --lo-badge-ico: var(--lo-ico-due-clock); }
+.lo-badge[data-due="soon"] { --lo-badge-accent: var(--due-soon); --lo-badge-ico: var(--lo-ico-due-clock); }
+.lo-badge[data-due="done"] { --lo-badge-accent: var(--due-done); --lo-badge-ico: var(--lo-ico-status-done); }
 
 .lo-badge[data-due="normal"] {
   --lo-badge-accent: var(--due-normal);
@@ -1582,7 +1378,7 @@ body.theme-dark [data-sphere="life"] { --sphere-color: var(--sphere-life); }
   padding-inline: 4px;
 }
 
-/* Shared 12x12 mask geometry for icon badges */
+/* Shared 12x12 mask geometry for icon badges (via --lo-ico-*) */
 .lo-badge:is(
   [data-prio],
   [data-status],
@@ -1597,75 +1393,8 @@ body.theme-dark [data-sphere="life"] { --sphere-color: var(--sphere-life); }
   height: 12px;
   flex-shrink: 0;
   background-color: currentColor;
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: 12px 12px;
-  mask-size: 12px 12px;
-}
-
-/* Integer-pixel 12x12 SVG masks (shared via --lo-ico-*) */
-.lo-badge[data-prio="critical"]::before {
-  -webkit-mask-image: var(--lo-ico-prio-critical);
-  mask-image: var(--lo-ico-prio-critical);
-}
-
-.lo-badge[data-prio="high"]::before {
-  -webkit-mask-image: var(--lo-ico-prio-high);
-  mask-image: var(--lo-ico-prio-high);
-}
-
-.lo-badge[data-prio="medium"]::before {
-  -webkit-mask-image: var(--lo-ico-prio-medium);
-  mask-image: var(--lo-ico-prio-medium);
-}
-
-.lo-badge[data-prio="low"]::before {
-  -webkit-mask-image: var(--lo-ico-prio-low);
-  mask-image: var(--lo-ico-prio-low);
-}
-
-.lo-badge[data-status="active"]::before {
-  -webkit-mask-image: var(--lo-ico-status-active);
-  mask-image: var(--lo-ico-status-active);
-}
-
-.lo-badge[data-status="backlog"]::before {
-  -webkit-mask-image: var(--lo-ico-status-backlog);
-  mask-image: var(--lo-ico-status-backlog);
-}
-
-.lo-badge[data-status="paused"]::before {
-  -webkit-mask-image: var(--lo-ico-status-paused);
-  mask-image: var(--lo-ico-status-paused);
-}
-
-.lo-badge[data-status="done"]::before,
-.lo-badge[data-res-status="processed"]::before,
-.lo-badge[data-due="done"]::before {
-  -webkit-mask-image: var(--lo-ico-status-done);
-  mask-image: var(--lo-ico-status-done);
-}
-
-.lo-badge[data-status="archived"]::before {
-  -webkit-mask-image: var(--lo-ico-status-archived);
-  mask-image: var(--lo-ico-status-archived);
-}
-
-.lo-badge[data-res-status="inbox"]::before {
-  -webkit-mask-image: var(--lo-ico-res-inbox);
-  mask-image: var(--lo-ico-res-inbox);
-}
-
-.lo-badge[data-res-status="reading"]::before {
-  -webkit-mask-image: var(--lo-ico-res-reading);
-  mask-image: var(--lo-ico-res-reading);
-}
-
-.lo-badge:is([data-due="overdue"], [data-due="today"], [data-due="soon"])::before {
-  -webkit-mask-image: var(--lo-ico-due-clock);
-  mask-image: var(--lo-ico-due-clock);
+  -webkit-mask: var(--lo-badge-ico) center / 12px 12px no-repeat;
+  mask: var(--lo-badge-ico) center / 12px 12px no-repeat;
 }
 
 /* Quiet em-dash for empty cells */
@@ -1743,3 +1472,27 @@ body.theme-dark .lo-badge:focus-visible {
   box-shadow: 0 0 0 2px var(--lo-focus-halo);
 }
 /* #endregion */
+
+@media (prefers-reduced-motion: reduce) {
+  .lifeos-modal-backdrop,
+  .lifeos-modal,
+  .lifeos-cal-popover,
+  .lifeos-modal-toggle,
+  .lo-badge,
+  .lo-empty,
+  body.theme-dark .lifeos-modal .lifeos-kbd,
+  body.theme-dark .lifeos-modal button.lifeos-modal-chip,
+  body.theme-dark .lifeos-modal button.lifeos-modal-btn,
+  body.theme-dark .lifeos-modal button.lifeos-modal-close,
+  body.theme-dark .lifeos-modal input.lifeos-modal-input,
+  body.theme-dark .lifeos-modal button.lifeos-date-trigger,
+  body.theme-dark .lifeos-modal button.lifeos-date-clear,
+  body.theme-dark .lifeos-cal-popover button.lifeos-cal-nav,
+  body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-btn,
+  body.theme-dark .lifeos-cal-popover button.lifeos-cal-day,
+  body.theme-dark .lifeos-cal-popover button.lifeos-cal-year-item,
+  body.theme-dark .lifeos-cal-popover button.lifeos-cal-quick {
+    animation: none;
+    transition: none;
+  }
+}

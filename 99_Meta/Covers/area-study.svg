@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" width="640" height="280" role="img" aria-label="Обучение">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" width="640" height="280" aria-hidden="true">
   <defs>
     <linearGradient id="bg-study" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#130f22"/>
@@ -17,6 +17,6 @@
     <circle cx="486" cy="136" r="14" stroke-opacity="0.5"/>
   </g>
   <circle cx="486" cy="136" r="4.5" fill="#ba98fe"/>
-  <text x="44" y="132" fill="#f3f0ff" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="25" font-weight="700" letter-spacing="2">ОБУЧЕНИЕ</text>
-  <text x="44" y="162" fill="#ba98fe" font-family="ui-monospace, monospace" font-size="12.5" letter-spacing="1.2">ЗНАНИЯ · КНИГИ · КОНСПЕКТЫ</text>
+  <text x="44" y="132" fill="#f3f0ff" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="25" font-weight="700" letter-spacing="2">STUDY</text>
+  <text x="44" y="162" fill="#ba98fe" font-family="ui-monospace, monospace" font-size="12.5" letter-spacing="1.2">KNOWLEDGE · BOOKS · NOTES</text>
 </svg>

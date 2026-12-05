@@ -1,52 +1,35 @@
-# Obsidian Workspace Template
+# Obsidian LifeOS Workspace
 
-Рабочее пространство независимого техспециалиста в Obsidian (Desktop, тёмная тема по умолчанию): Bento-дашборд, управление проектами, ежедневные задачи с приоритетами и база знаний — без сторонних тем и тяжёлых фреймворков.
+A local-first desktop LifeOS workspace template built on vanilla Obsidian Default Dark with 0 external themes, 0 network requests, and only 3 lightweight community plugins (`Dataview`, `Templater`, `Task Count`) alongside core `Obsidian Bases`.
 
-![Obsidian Workspace Dashboard](./assets/dashboard.png)
+![Obsidian LifeOS Dashboard](./assets/dashboard.png)
 
-## Целевая среда и ограничения
+## Target Environment
 
-Шаблон спроектирован и проверен под **Windows 11 Desktop (1920×1080, масштаб 100%, Obsidian 1.15.1, встроенная тема Default Dark)** как референс архитектуры и стартовая основа под донастройку. Мобильные экраны и сторонние темы не поддерживаются.
+- **Platform:** Windows 11 Desktop (`1920x1080 @ 100%`)
+- **Obsidian:** `1.15.1+`, Default Dark theme, English UI
+- **Scope:** Desktop only; mobile layouts and third-party themes are out of scope.
 
-## Возможности
+## Architecture & Key Features
 
-- **Bento-дашборд (`00_Home.md`):** быстрый обзор сфер, блок задач на сегодня с приоритетами `[P1]`–`[P4]`, активные проекты, база знаний, входящие ресурсы и 14/28-дневная SVG-аналитика темпа.
-- **Модульный CSS (`.obsidian/snippets/00-`..`40-`):** чистые сниппеты поверх стандартной тёмной темы Obsidian с палитрой OKLCH и единым набором токенов.
-- **Хабы сфер (`01_Areas/`):** 6 разделов (`Tech`, `Career`, `Study`, `Health`, `Hobby`, `Life`) с автообновляемыми представлениями `Obsidian Bases` (`98_Bases/`).
-- **Шаблоны и горячие клавиши (`99_Meta/Templates/`):** создание ежедневных заметок (`Alt+D`), быстрый ввод задач (`Alt+T`), карточек проектов и заметок базы знаний, а также пресеты для `Obsidian Web Clipper` (`99_Meta/WebClipper/`).
-- **Локальный валидатор целостности (`99_Meta/Scripts/validate-lifeos.mjs`):** проверяет синтаксис JS/DataviewJS, порядок CSS-сниппетов, YAML-контракты, представления `Bases` и конфиги плагинов.
+- **Declarative Bento Dashboard:** A 22-line `00_Home.md` dashboard delegating UI rendering to standalone JS views (`99_Meta/Views/home-header/view.js`, `99_Meta/Views/home-today/view.js`) and a single shared runtime (`window.__lifeos` in `99_Meta/Templates/startup-lifeos.md`).
+- **Unified Priority System:** Inline `[P1]`–`[P4]` task priorities styled with vivid OKLCH tokens plus an interactive priority/section popover, paired with canonical `Critical / High / Medium / Low` YAML priorities across projects and Bases.
+- **Progression & Rhythm Analytics:** 100-level piecewise progression (`sao-piecewise`, `schemaVersion: 4`, weighted P1–P4 points, `3xP1/day` anti-inflation cap) combined with asymmetric 28-day EWMA `Rhythm` analytics and 6-sphere resonance rings.
+- **6 Area Hubs & Daily Notes:** Six sphere hubs (`01_Areas/`: Tech, Career, Study, Health, Hobby, Life) powered by `Obsidian Bases` (`98_Bases/`) and custom OKLCH SVG covers (`99_Meta/Covers/`), alongside full-height Daily Notes (`04_Daily/`) featuring non-editable DOM navigation (`<- Yesterday` / `Tomorrow ->`) and `Tasks` / `Extra` sections.
+- **Modular OKLCH CSS Layer:** Six ordered snippets (`.obsidian/snippets/00-` through `40-`) governed by strict `!important` budgets (`0` in core/typography/notes, `11/15` in Bento, `35/85` in Bases) and 0 nested `backdrop-filter` rules.
+- **Built-In Regression Validator:** `99_Meta/Scripts/validate-lifeos.mjs` (**38/38 checks**) enforces JS syntax, DOM/CSS invariants, Bases schema integrity, and strict zero-Cyrillic hygiene (`i18n.zeroCyrillic`).
 
-## Быстрый старт
+## Quick Start
 
-1. Нажмите **Use this template** (или клонируйте репозиторий) и откройте папку как Vault в **Obsidian 1.15.1+**.
-2. Отключите безопасный режим (Community plugins) и установите 3 плагина из `.obsidian/community-plugins.json`:
-   - `Dataview`
-   - `Templater`
-   - `Task Count`
-3. Конфиги плагинов (`data.json`, включая `Enable JavaScript Queries` в `Dataview` и `startup-lifeos.md` в `Templater`) уже преднастроены в репозитории — после установки плагинов достаточно **перезапустить Obsidian**, чтобы инициализировались модальные окна и сервис аналитики.
-4. Откройте `00_Home.md` в режиме чтения (Reading View). При необходимости поменяйте константы `WEATHER_CITY`, `WEATHER_LAT`, `WEATHER_LON`, `WEATHER_TZ` в первом блоке `00_Home.md`.
-5. Удалите демонстрационные заметки из `02_Projects/`, `03_Knowledge/`, `03_Resources/` и `04_Daily/` или адаптируйте их под свой процесс.
+1. Click **Use this template** on GitHub (or clone this repository locally).
+2. Open the folder as a Vault in **Obsidian 1.15.1+** with **English UI** and **Default Dark** theme.
+3. Enable **Community Plugins** and install `Dataview`, `Templater`, and `Task Count` (all plugin `data.json` configurations and hotkeys are pre-wired).
+4. Reload Obsidian so `startup-lifeos.md` initializes `window.__lifeos`.
+5. Open `00_Home.md` in **Reading View** and run the validator from the vault root to verify your setup:
+   ```powershell
+   node 99_Meta/Scripts/validate-lifeos.mjs
+   ```
 
-## Кастомизация и границы
-
-6 сфер (`Tech`, `Career`, `Study`, `Health`, `Hobby`, `Life`) заданы в коде, CSS-токенах и SVG-обложках намеренно — это позволяет обойтись без тяжёлого GUI-конструктора и сохранить мгновенный рендер. Чтобы переименовать сферы под свой процесс, достаточно поправить 3 группы файлов:
-
-| Что меняется | Файлы |
-| --- | --- |
-| Названия и схема сфер в дашборде, модалках и аналитике | `00_Home.md`, `99_Meta/Templates/startup-lifeos.md` |
-| Заголовки, описания и алиасы хабов сфер | `01_Areas/*.md` |
-| Подписи на SVG-обложках сфер | `99_Meta/Covers/area-*.svg` |
-
-## Проверка целостности
-
-Для проверки всех инвариантов после правок CSS, шаблонов, баз или скриптов выполните в корне хранилища (требуется Node.js 18+):
-
-```bash
-node 99_Meta/Scripts/validate-lifeos.mjs
-```
-
-Ожидаемый результат: `24 passed, 0 failed`.
-
-## Лицензия
+## License
 
 [MIT](./LICENSE)

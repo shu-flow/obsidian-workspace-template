@@ -22,5 +22,5 @@
     { "name": "tags", "value": "clipping, video", "type": "multitext" },
     { "name": "cssclasses", "value": "note-resource", "type": "multitext" }
   ],
-  "noteContentFormat": "![]({{url}})\n\n{% if selection %}> [!quote] Выделение\n{{selection|blockquote}}\n\n{% endif %}## Заметки\n\n- \n\n> [!note|transcript]- Транскрипт\n> "
+  "noteContentFormat": "![]({{url}})\n\n{% if selection %}> [!quote] Highlight\n{{selection|blockquote}}\n\n{% endif %}## Notes\n\n- \n\n> [!note|transcript]- Transcript\n> "
 }

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LifeOS Typography — Cyrillic Variable Fonts & Grayscale AA Compensation
+   LifeOS Typography — Variable Fonts & Grayscale AA Compensation
    Obsidian 1.15.1 (Windows 11, 1920x1080 100%, Default Dark)
    ========================================================================== */
 
@@ -93,8 +93,7 @@ body.theme-dark :is(
   .lifeos-date-value,
   .lifeos-cal-year-btn,
   .lifeos-cal-day,
-  .lifeos-cal-year-item,
-  .lifeos-modal-hint
+  .lifeos-cal-year-item
 ) {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;

@@ -1,101 +1,90 @@
 filters:
   and:
-    - 'file.ext == "md"'
+    - file.ext == "md"
     - '!file.inFolder("01_Areas")'
     - '!file.inFolder("04_Daily")'
     - '!file.inFolder("06_Archive")'
     - '!file.inFolder("99_Meta")'
     - or:
-        - 'note.area.isType("link") && note.area.asFile() == this.file'
-        - 'note.area.isType("string") && (note.area == this.file.basename || note.area.contains(this.file.basename))'
-        - 'note.area.isType("list") && (note.area.contains(this.file.asLink()) || note.area.contains(this.file.basename) || note.area.toString().contains(this.file.basename))'
+        - note.area.isType("link") && note.area.asFile() == this.file
+        - note.area.isType("string") && (note.area == this.file.basename || note.area.contains(this.file.basename))
+        - note.area.isType("list") && (note.area.contains(this.file.asLink()) || note.area.contains(this.file.basename) || note.area.toString().contains(this.file.basename))
 formulas:
   pct: if(tasks_total && tasks_total > 0, max(0, min(100, ((if(tasks_done, tasks_done, 0) / tasks_total) * 100).round())), 0)
-  updated_short: 'file.mtime.format("DD.MM")'
-  prio_rank: if(priority == "Критичный" || priority == "1-critical", 1, if(priority == "Высокий" || priority == "2-high", 2, if(priority == "Средний" || priority == "3-medium", 3, if(priority == "Низкий" || priority == "4-low", 4, 9))))
+  updated_short: file.mtime.format("DD.MM")
+  prio_rank: if(priority == "Critical" || priority == "P1" || priority == "1-critical", 1, if(priority == "High" || priority == "P2" || priority == "2-high", 2, if(priority == "Medium" || priority == "P3" || priority == "3-medium", 3, if(priority == "Low" || priority == "P4" || priority == "4-low", 4, 9))))
   status_rank: if(status == "Active", 1, if(status == "Backlog", 2, if(status == "Paused", 3, if(status == "Done", 4, if(status == "Archived", 5, 9)))))
-  res_status_rank: if(status == "Inbox", 1, if(status == "Reading" || status == "Active", 2, if(status == "Processed", 3, 9)))
   sphere_key: if(!area, "", if(area.isType("link") && area.asFile(), area.asFile().basename.lower(), area.toString().lower()))
-  sphere_badge: html(if(formula.sphere_key.contains("tech"), "<span class='lo-badge' data-sphere='tech'>Технологии</span>", if(formula.sphere_key.contains("career"), "<span class='lo-badge' data-sphere='career'>Карьера</span>", if(formula.sphere_key.contains("study"), "<span class='lo-badge' data-sphere='study'>Обучение</span>", if(formula.sphere_key.contains("health"), "<span class='lo-badge' data-sphere='health'>Здоровье</span>", if(formula.sphere_key.contains("hobby"), "<span class='lo-badge' data-sphere='hobby'>Хобби</span>", if(formula.sphere_key.contains("life"), "<span class='lo-badge' data-sphere='life'>Жизнь</span>", "<span class='lo-dash'>—</span>")))))))
-  prio_badge: html(if(priority == "Критичный" || priority == "1-critical", "<span class='lo-badge' data-prio='critical'>Критичный</span>", if(priority == "Высокий" || priority == "2-high", "<span class='lo-badge' data-prio='high'>Высокий</span>", if(priority == "Средний" || priority == "3-medium", "<span class='lo-badge' data-prio='medium'>Средний</span>", if(priority == "Низкий" || priority == "4-low", "<span class='lo-badge' data-prio='low'>Низкий</span>", "<span class='lo-dash'>—</span>")))))
-  status_badge: html(if(status == "Active" || status == "active", "<span class='lo-badge' data-status='active'>Active</span>", if(status == "Backlog" || status == "backlog", "<span class='lo-badge' data-status='backlog'>Backlog</span>", if(status == "seed" || status == "Seed", "<span class='lo-badge' data-status='backlog'>Seed</span>", if(status == "evergreen" || status == "Evergreen", "<span class='lo-badge' data-status='done'>Evergreen</span>", if(status == "Paused" || status == "paused", "<span class='lo-badge' data-status='paused'>Paused</span>", if(status == "Done" || status == "done", "<span class='lo-badge' data-status='done'>Done</span>", if(status == "Archived" || status == "archived", "<span class='lo-badge' data-status='archived'>Archived</span>", "<span class='lo-dash'>—</span>"))))))))
-  res_status_badge: html(if(status == "Inbox", "<span class='lo-badge' data-res-status='inbox'>Inbox</span>", if(status == "Reading" || status == "Active", "<span class='lo-badge' data-res-status='reading'>Reading</span>", if(status == "Processed", "<span class='lo-badge' data-res-status='processed'>Processed</span>", "<span class='lo-dash'>—</span>"))))
+  prio_badge: html(if(priority == "Critical" || priority == "P1" || priority == "1-critical", "<span class='lo-badge' data-prio='critical'>Critical</span>", if(priority == "High" || priority == "P2" || priority == "2-high", "<span class='lo-badge' data-prio='high'>High</span>", if(priority == "Medium" || priority == "P3" || priority == "3-medium", "<span class='lo-badge' data-prio='medium'>Medium</span>", if(priority == "Low" || priority == "P4" || priority == "4-low", "<span class='lo-badge' data-prio='low'>Low</span>", "<span class='lo-dash'>—</span>")))))
+  status_badge: html(if(status == "Active" || status == "active", "<span class='lo-badge' data-status='active'>Active</span>", if(status == "Backlog" || status == "backlog", "<span class='lo-badge' data-status='backlog'>Backlog</span>", if(status == "seed" || status == "Seed", "<span class='lo-badge' data-status='backlog'>Seed</span>", if(status == "Paused" || status == "paused", "<span class='lo-badge' data-status='paused'>Paused</span>", if(status == "Done" || status == "done", "<span class='lo-badge' data-status='done'>Done</span>", if(status == "evergreen" || status == "Evergreen", "<span class='lo-badge' data-status='done'>Evergreen</span>", if(status == "Archived" || status == "archived" || status == "Archive", "<span class='lo-badge' data-status='archived'>Archived</span>", if(status == "Inbox" || status == "inbox", "<span class='lo-badge' data-res-status='inbox'>Inbox</span>", if(status == "Reading" || status == "reading", "<span class='lo-badge' data-res-status='reading'>Reading</span>", if(status == "Processed" || status == "processed", "<span class='lo-badge' data-res-status='processed'>Processed</span>", "<span class='lo-dash'>—</span>")))))))))))
   due_days: if(!due, 9999, ((number(date(due.toString())) - number(today())) / 86400000).round(0))
-  due_badge: html(if(status == "Done" || status == "Archived", "<span class='lo-badge' data-due='done'>Готово</span>", if(!due, "<span class='lo-dash'>—</span>", if(formula.due_days < 0, "<span class='lo-badge' data-due='overdue'>Просрочено · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", if(formula.due_days == 0, "<span class='lo-badge' data-due='today'>Сегодня · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", if(formula.due_days <= 7, "<span class='lo-badge' data-due='soon'>" + escapeHTML("" + formula.due_days) + " дн · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", "<span class='lo-badge' data-due='normal'>" + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>"))))))
-  progress_bar: "html(\"<div class='bh-prog' aria-label='Прогресс: \" + escapeHTML(\"\" + formula.pct) + \"%'><div class='bh-prog-track'><div class='bh-prog-fill is-sphere' style='width:\" + escapeHTML(\"\" + formula.pct) + \"%'></div></div><span class='bh-prog-val'>\" + escapeHTML(\"\" + if(tasks_done, tasks_done, 0)) + \"/\" + escapeHTML(\"\" + if(tasks_total, tasks_total, 0)) + \" · \" + escapeHTML(\"\" + formula.pct) + \"%</span></div>\")"
+  due_badge: html(if(status == "Done" || status == "Archived", "<span class='lo-badge' data-due='done'>Done</span>", if(!due, "<span class='lo-dash'>—</span>", if(formula.due_days < 0, "<span class='lo-badge' data-due='overdue'>Overdue · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", if(formula.due_days == 0, "<span class='lo-badge' data-due='today'>Today · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", if(formula.due_days <= 7, "<span class='lo-badge' data-due='soon'>" + escapeHTML("" + formula.due_days) + "d · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", "<span class='lo-badge' data-due='normal'>" + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>"))))))
+  progress_bar: "html(\"<div class='bh-prog' aria-label='Progress: \" + escapeHTML(\"\" + formula.pct) + \"%'><div class='bh-prog-track'><div class='bh-prog-fill is-sphere' style='width:\" + escapeHTML(\"\" + formula.pct) + \"%'></div></div><span class='bh-prog-val'>\" + escapeHTML(\"\" + if(tasks_done, tasks_done, 0)) + \"/\" + escapeHTML(\"\" + if(tasks_total, tasks_total, 0)) + \" · \" + escapeHTML(\"\" + formula.pct) + \"%</span></div>\")"
 properties:
   file.name:
-    displayName: Название
+    displayName: Name
   note.type:
-    displayName: Тип
+    displayName: Type
   note.status:
-    displayName: Статус
+    displayName: Status
   note.priority:
-    displayName: Приоритет
+    displayName: Priority
   note.due:
-    displayName: Дедлайн
+    displayName: Due
   note.created:
-    displayName: Создано
+    displayName: Created
   formula.updated_short:
-    displayName: Обновлено
-  formula.sphere_badge:
-    displayName: Сфера
+    displayName: Updated
   formula.prio_badge:
-    displayName: Приоритет
+    displayName: Priority (badge)
   formula.status_badge:
-    displayName: Статус
-  formula.res_status_badge:
-    displayName: Статус
+    displayName: Status (badge)
   formula.due_badge:
-    displayName: Срок
+    displayName: Due (badge)
   formula.progress_bar:
-    displayName: Прогресс
+    displayName: Progress
 views:
   - type: table
-    name: Проекты
-    limit: 12
+    name: Projects
     filters:
       and:
-        - 'file.inFolder("02_Projects")'
-        - 'note.status != "Done"'
-        - 'note.status != "Archived"'
-        - 'note.status != "Archive"'
-        - 'note.status != "done"'
-        - 'note.status != "archived"'
-    groupBy:
-      property: note.status
-      direction: ASC
-    groupOrder:
-      - Active
-      - Backlog
-      - Paused
+        - file.inFolder("02_Projects")
+        - note.status != "Done"
+        - note.status != "Archived"
+        - note.status != "Archive"
+        - note.status != "done"
+        - note.status != "archived"
     order:
       - file.name
-      - formula.prio_badge
+      - note.status
+      - note.priority
       - formula.progress_bar
-      - formula.due_badge
+      - note.due
     sort:
+      - property: formula.status_rank
+        direction: ASC
       - property: formula.prio_rank
         direction: ASC
       - property: formula.due_days
         direction: ASC
       - property: file.mtime
         direction: DESC
+    limit: 12
     columnSize:
-      formula.prio_badge: 112
+      note.status: 96
+      note.priority: 112
       formula.progress_bar: 165
-      formula.due_badge: 126
+      note.due: 116
   - type: table
-    name: Проекты · Лайт
-    limit: 10
+    name: Projects · Light
     filters:
       and:
-        - 'file.inFolder("02_Projects")'
-        - 'note.status != "Done"'
-        - 'note.status != "Archived"'
-        - 'note.status != "Archive"'
-        - 'note.status != "done"'
-        - 'note.status != "archived"'
+        - file.inFolder("02_Projects")
+        - note.status != "Done"
+        - note.status != "Archived"
+        - note.status != "Archive"
+        - note.status != "done"
+        - note.status != "archived"
     groupBy:
       property: note.status
       direction: ASC
@@ -110,19 +99,18 @@ views:
     sort:
       - property: file.mtime
         direction: DESC
+    limit: 10
     columnSize:
       formula.progress_bar: 165
       formula.updated_short: 84
   - type: kanban
-    name: Канбан проектов
+    name: Projects Kanban
     filters:
       and:
-        - 'file.inFolder("02_Projects")'
-        - 'note.status'
-        - 'note.status != ""'
-        - 'note.status != "Archived"'
-        - 'note.status != "Archive"'
-        - 'note.status != "archived"'
+        - file.inFolder("02_Projects")
+        - note.status != "Archived"
+        - note.status != "Archive"
+        - note.status != "archived"
     groupBy:
       property: note.status
       direction: ASC
@@ -131,6 +119,7 @@ views:
       - Active
       - Paused
       - Done
+      - null
     order:
       - file.name
       - formula.prio_badge
@@ -145,46 +134,27 @@ views:
     imageFit: cover
     imageAspectRatio: 0.28
   - type: table
-    name: База знаний
-    limit: 8
+    name: Resources
     filters:
       and:
-        - 'file.inFolder("03_Knowledge")'
-        - 'note.status != "Archived"'
-        - 'note.status != "Archive"'
+        - file.inFolder("03_Resources")
+        - note.status != "Archived"
+        - note.status != "Archive"
     order:
       - file.name
       - formula.updated_short
     sort:
       - property: file.mtime
         direction: DESC
-    columnSize:
-      file.name: 492
-      formula.updated_short: 74
-  - type: table
-    name: Ресурсы
     limit: 8
-    filters:
-      and:
-        - 'file.inFolder("03_Resources")'
-        - 'note.status != "Archived"'
-        - 'note.status != "Archive"'
-    order:
-      - file.name
-      - formula.updated_short
-    sort:
-      - property: file.mtime
-        direction: DESC
     columnSize:
-      file.name: 492
       formula.updated_short: 74
   - type: table
-    name: Все записи
+    name: All Notes
     filters:
       or:
-        - 'file.inFolder("02_Projects")'
-        - 'file.inFolder("03_Knowledge")'
-        - 'file.inFolder("03_Resources")'
+        - file.inFolder("02_Projects")
+        - file.inFolder("03_Resources")
     order:
       - file.name
       - note.type

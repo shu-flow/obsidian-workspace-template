@@ -11,43 +11,40 @@ formulas:
   days_in_inbox: if(note.created, ((number(today()) - number(date(note.created.toString()))) / 86400000).round(0), if(note.captured, ((number(today()) - number(date(note.captured.toString()))) / 86400000).round(0), ((number(today()) - number(file.ctime)) / 86400000).round(0)))
   status_rank: if(status == "Inbox", 1, if(status == "Reading" || status == "Active", 2, if(status == "Processed", 3, 9)))
   sphere_key: if(!area, "", if(area.isType("link") && area.asFile(), area.asFile().basename.lower(), area.toString().lower()))
-  sphere_badge: html(if(formula.sphere_key.contains("tech"), "<span class='lo-badge' data-sphere='tech'>Технологии</span>", if(formula.sphere_key.contains("career"), "<span class='lo-badge' data-sphere='career'>Карьера</span>", if(formula.sphere_key.contains("study"), "<span class='lo-badge' data-sphere='study'>Обучение</span>", if(formula.sphere_key.contains("health"), "<span class='lo-badge' data-sphere='health'>Здоровье</span>", if(formula.sphere_key.contains("hobby"), "<span class='lo-badge' data-sphere='hobby'>Хобби</span>", if(formula.sphere_key.contains("life"), "<span class='lo-badge' data-sphere='life'>Жизнь</span>", "<span class='lo-dash'>—</span>")))))))
-  res_status_badge: html(if(status == "Inbox", "<span class='lo-badge' data-res-status='inbox'>Inbox</span>", if(status == "Reading" || status == "Active", "<span class='lo-badge' data-res-status='reading'>Reading</span>", if(status == "Processed", "<span class='lo-badge' data-res-status='processed'>Processed</span>", "<span class='lo-dash'>—</span>"))))
+  sphere_badge: html(if(formula.sphere_key.contains("tech"), "<span class='lo-badge' data-sphere='tech'>Tech</span>", if(formula.sphere_key.contains("career"), "<span class='lo-badge' data-sphere='career'>Career</span>", if(formula.sphere_key.contains("study"), "<span class='lo-badge' data-sphere='study'>Study</span>", if(formula.sphere_key.contains("health"), "<span class='lo-badge' data-sphere='health'>Health</span>", if(formula.sphere_key.contains("hobby"), "<span class='lo-badge' data-sphere='hobby'>Hobby</span>", if(formula.sphere_key.contains("life"), "<span class='lo-badge' data-sphere='life'>Life</span>", "<span class='lo-dash'>—</span>")))))))
 properties:
   file.name:
-    displayName: Материал
+    displayName: File
   note.type:
-    displayName: Тип
+    displayName: Type
   note.status:
-    displayName: Статус
+    displayName: Status
   note.area:
-    displayName: Сфера
+    displayName: Area
   note.author:
-    displayName: Автор
+    displayName: Author
   note.site:
-    displayName: Площадка
+    displayName: Site
   note.source:
-    displayName: Ссылка
+    displayName: Source
   note.published:
-    displayName: Опубликовано
+    displayName: Published
   note.created:
-    displayName: Создано
+    displayName: Created
   note.captured:
-    displayName: Сохранено
+    displayName: Captured
   note.tags:
-    displayName: Теги
+    displayName: Tags
   formula.clean_link:
-    displayName: Материал
+    displayName: Resource
   formula.platform:
-    displayName: Площадка
+    displayName: Platform
   formula.days_in_inbox:
-    displayName: Дней
+    displayName: Days
   formula.captured_short:
-    displayName: Дата
+    displayName: Date
   formula.sphere_badge:
-    displayName: Сфера
-  formula.res_status_badge:
-    displayName: Статус
+    displayName: Area (badge)
 views:
   - type: table
     name: Inbox
@@ -79,8 +76,9 @@ views:
         - status == "Inbox"
     order:
       - formula.clean_link
+      - status
       - formula.platform
-      - formula.sphere_badge
+      - area
       - formula.days_in_inbox
     sort:
       - property: formula.days_in_inbox
@@ -90,16 +88,15 @@ views:
       - property: file.mtime
         direction: DESC
     columnSize:
-      formula.clean_link: 260
+      formula.clean_link: 240
+      note.status: 96
       formula.platform: 108
-      formula.sphere_badge: 128
+      note.area: 128
       formula.days_in_inbox: 68
   - type: kanban
     name: Board
     filters:
       and:
-        - status
-        - status != ""
         - status != "Archive"
         - status != "Archived"
     groupBy:
@@ -109,6 +106,7 @@ views:
       - Inbox
       - Reading
       - Processed
+      - 
     order:
       - file.name
       - formula.platform
@@ -127,9 +125,9 @@ views:
         - status == "Processed"
     order:
       - file.name
-      - formula.res_status_badge
+      - status
       - formula.platform
-      - formula.sphere_badge
+      - area
       - author
       - formula.captured_short
     sort:
@@ -139,9 +137,9 @@ views:
         direction: DESC
     columnSize:
       file.name: 220
-      formula.res_status_badge: 112
+      note.status: 108
       formula.platform: 100
-      formula.sphere_badge: 132
+      note.area: 132
       note.author: 130
       formula.captured_short: 68
   - type: table
@@ -152,8 +150,9 @@ views:
         - status == "Archived"
     order:
       - file.name
+      - status
       - formula.platform
-      - formula.sphere_badge
+      - area
       - author
       - formula.captured_short
     sort:
@@ -161,7 +160,8 @@ views:
         direction: DESC
     columnSize:
       file.name: 240
+      note.status: 104
       formula.platform: 100
-      formula.sphere_badge: 132
+      note.area: 132
       note.author: 130
       formula.captured_short: 68

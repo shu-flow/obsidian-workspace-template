@@ -18,5 +18,5 @@
     { "name": "tags", "value": "clipping", "type": "multitext" },
     { "name": "cssclasses", "value": "note-resource", "type": "multitext" }
   ],
-  "noteContentFormat": "{% if selection %}> [!quote] Выделение\n{{selection|blockquote}}\n\n{% endif %}{{content|slice:0,40000}}"
+  "noteContentFormat": "{% if selection %}> [!quote] Highlight\n{{selection|blockquote}}\n\n{% endif %}{{content|slice:0,40000}}"
 }

@@ -1,41 +1,36 @@
 <%*
-const rawTitle = await tp.system.prompt("Название проекта");
+const rawTitle = await tp.system.prompt("Project title");
 if (!rawTitle || !rawTitle.trim()) {
   return;
 }
 
-const safeTitle = rawTitle
-  .trim()
-  .replace(/[\\/:*?"<>|#^\[\]]/g, "-")
-  .replace(/\.{2,}/g, ".")
-  .replace(/\s+/g, " ")
-  .replace(/^\.+|\.+$/g, "")
-  .trim();
+const runtime = window.__lifeos;
+if (!runtime?.utils?.safeTitle || !runtime?.ops?.findDuplicateInFolder) {
+  new Notice("LifeOS is initializing, try again in a second.", 3000);
+  return;
+}
 
+const safeTitle = runtime.utils.safeTitle(rawTitle);
 if (!safeTitle) {
-  new Notice("Некорректное название проекта.");
+  new Notice("Invalid project title.");
   return;
 }
 
-const folder = app.vault.getAbstractFileByPath("02_Projects");
+const folderPath = "02_Projects";
+const folder = app.vault.getAbstractFileByPath(folderPath);
 if (!folder || !("children" in folder)) {
-  new Notice("Не найдена папка 02_Projects.");
+  new Notice("Folder 02_Projects not found.");
   return;
 }
 
-const targetPath = `02_Projects/${safeTitle}.md`;
-const duplicate =
-  app.vault.getAbstractFileByPath(targetPath) ||
-  folder.children.find((f) => f.name.toLowerCase() === `${safeTitle}.md`.toLowerCase());
-
-if (duplicate) {
-  new Notice(`Проект «${safeTitle}» уже существует.`);
+if (runtime.ops.findDuplicateInFolder(folder, folderPath, safeTitle)) {
+  new Notice(`Project "${safeTitle}" already exists.`);
   return;
 }
 
 const tpl = tp.file.find_tfile("99_Meta/Templates/tpl-project.md");
 if (!tpl) {
-  new Notice("Не найден шаблон 99_Meta/Templates/tpl-project.md.");
+  new Notice("Template 99_Meta/Templates/tpl-project.md not found.");
   return;
 }
 

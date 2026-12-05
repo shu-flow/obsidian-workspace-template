@@ -1,10 +1,10 @@
 ---
 type: area
-title: Карьера
-subtitle: "Карьерные задачи, профессиональное мастерство, ключевые результаты и долгосрочные проекты."
+title: Career
+subtitle: "Career goals, professional craft, key outcomes, and long-term projects."
 aliases:
-  - Карьера
-  - Карьера и дело
+  - Career
+  - Career & Work
 cover: "[[99_Meta/Covers/area-career.svg]]"
 created: 2026-11-28
 focus: ""
@@ -15,8 +15,6 @@ cssclasses: [area-hub, area-career]
 await dv.view("99_Meta/Views/area-header");
 ```
 
-![[98_Bases/Area_Hub.base#Проекты|hub-projects]]
+![[98_Bases/Area_Hub.base#Projects|hub-projects]]
 
-![[98_Bases/Area_Hub.base#База знаний|hub-kb hub-half]]
-
-![[98_Bases/Area_Hub.base#Ресурсы|hub-res hub-half]]
+![[98_Bases/Area_Hub.base#Resources|hub-res]]

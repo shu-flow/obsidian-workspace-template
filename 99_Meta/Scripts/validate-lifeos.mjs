@@ -28,6 +28,99 @@ const listRelFiles = (relDir, ext) => {
 
 const stripCssComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
+const extractCssRules = (css) => {
+  const rules = [];
+  let i = 0;
+  const len = css.length;
+  const walk = (endLimit) => {
+    while (i < endLimit) {
+      while (i < endLimit && /\s/.test(css[i])) i++;
+      if (i >= endLimit) break;
+      const start = i;
+      while (i < endLimit && css[i] !== "{" && css[i] !== ";" && css[i] !== "}") i++;
+      if (i >= endLimit) break;
+      if (css[i] === "}") {
+        i++;
+        return;
+      }
+      if (css[i] === ";") {
+        i++;
+        continue;
+      }
+      const prelude = css.slice(start, i).trim();
+      i++;
+      let depth = 1;
+      const bodyStart = i;
+      while (i < endLimit && depth > 0) {
+        if (css[i] === "{") depth++;
+        else if (css[i] === "}") depth--;
+        if (depth > 0) i++;
+      }
+      const bodyEnd = i;
+      if (i < endLimit && css[i] === "}") i++;
+      if (/^@(?:media|container|supports|layer)\b/i.test(prelude)) {
+        const savedI = i;
+        i = bodyStart;
+        walk(bodyEnd);
+        i = savedI;
+      } else if (!prelude.startsWith("@")) {
+        rules.push({ selector: prelude, body: css.slice(bodyStart, bodyEnd) });
+      }
+    }
+  };
+  walk(len);
+  return rules;
+};
+
+const parseBaseViews = (txt) => {
+  const viewsMatch = txt.match(/(?:^|\r?\n)views:\r?\n([\s\S]*)$/);
+  if (!viewsMatch) return [];
+  const section = viewsMatch[1];
+  const chunks = section.split(/(?=^  - type:\s*)/m).filter((c) => /^\s*-\s+type:/.test(c));
+  return chunks.map((raw) => {
+    const typeM = raw.match(/^\s*-\s+type:\s*(\S+)/m);
+    const nameM = raw.match(/^\s+name:\s*(.+?)\s*$/m);
+    const type = typeM ? typeM[1].trim() : "";
+    const name = nameM ? nameM[1].trim().replace(/^["']|["']$/g, "") : "";
+    const extractList = (key) => {
+      const m = raw.match(new RegExp(`^    ${key}:\\r?\\n((?:      -[^\\r\\n]*\\r?\\n?)*)`, "m"));
+      if (!m) return [];
+      return m[1]
+        .split(/\r?\n/)
+        .filter((line) => /^\s*-\s*/.test(line))
+        .map((line) => {
+          const val = line.replace(/^\s*-\s*/, "").trim().replace(/^["']|["']$/g, "");
+          return val === "" ? "null" : val;
+        });
+    };
+    return {
+      type,
+      name,
+      raw,
+      hasGroupBy: /^    groupBy:/m.test(raw),
+      groupOrder: extractList("groupOrder"),
+      order: extractList("order")
+    };
+  });
+};
+
+const parseBaseProperties = (txt) => {
+  const propsMatch = txt.match(/(?:^|\r?\n)properties:\r?\n([\s\S]*?)(?:\r?\nviews:|\s*$)/);
+  if (!propsMatch) return [];
+  const entries = [];
+  const re = /^  ([a-zA-Z0-9_.-]+):\r?\n    displayName:\s*(.+?)\s*$/gm;
+  let m;
+  while ((m = re.exec(propsMatch[1])) !== null) {
+    entries.push({ key: m[1].trim(), displayName: m[2].trim().replace(/^["']|["']$/g, "") });
+  }
+  return entries;
+};
+
+const extractFrontmatter = (md) => {
+  const m = md.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  return m ? m[1] : "";
+};
+
 const extractDataviewJsBlocks = (md) => {
   const blocks = [];
   const re = /(?:^|\r?\n)>?\s*```dataviewjs\r?\n([\s\S]*?)\r?\n>?\s*```/g;
@@ -86,10 +179,12 @@ const importantLimits = {
 const forbiddenCssPatterns = [
   { name: "mobile selector", re: /\b(?:is-mobile|is-phone)\b/i },
   { name: "will-change", re: /\bwill-change\s*:/i },
-  { name: "-webkit-font-smoothing", re: /-webkit-font-smoothing\s*:/i }
+  { name: "-webkit-font-smoothing", re: /-webkit-font-smoothing\s*:/i },
+  { name: "scrollbar-width: thin", re: /\bscrollbar-width\s*:\s*thin\b/i }
 ];
 
 const cssContents = {};
+let scrollbarThinFailed = false;
 for (const file of expectedSnippets) {
   const rel = `.obsidian/snippets/${file}`;
   const raw = readRel(rel);
@@ -105,37 +200,56 @@ for (const file of expectedSnippets) {
   }
   for (const pat of forbiddenCssPatterns) {
     if (pat.re.test(clean)) {
+      if (pat.name === "scrollbar-width: thin") scrollbarThinFailed = true;
       fail(`${file} forbidden ${pat.name}`, `Matched ${pat.re}`);
     }
   }
 }
+if (!scrollbarThinFailed) {
+  ok("css.noScrollbarWidthThin: 0 scrollbar-width: thin across all 6 CSS snippets");
+}
 
-// Check nested backdrop-filter in 20-bento-home.css / 30- / 40-
+// Regression check: container-query grid overrides on .markdown-preview-sizer must match base specificity
+{
+  const bentoClean = stripCssComments(cssContents["20-bento-home.css"] || "");
+  const sizerRe = /([^{}]*\.markdown-preview-view\.home-bento\s*>\s*\.markdown-preview-sizer)\s*\{([^}]*)\}/g;
+  let badSizer = null;
+  let m;
+  while ((m = sizerRe.exec(bentoClean)) !== null) {
+    const sel = m[1].split(",").pop().trim();
+    const body = m[2];
+    if (/grid-template/.test(body) && !sel.startsWith("body.theme-dark ")) {
+      badSizer = sel;
+      break;
+    }
+  }
+  if (badSizer) {
+    fail("bento.sizerSpecificity", `Grid override selector lacks body.theme-dark prefix: ${badSizer}`);
+  } else {
+    ok("bento.sizerSpecificity: container-query grid overrides match base specificity");
+  }
+}
+
+// Check nested backdrop-filter in 20-bento-home.css / 30- / 40- (unwrapping @media / @container / @supports)
 const nestedBlurSelectors = [
   ".callout-content",
   ".bases-embed",
   ".bases-view",
   ".lo-badge",
-  ".bento-sphere-chip",
   ".bento-task-badge",
   ".bento-task-row",
   ".lifeos-prio-popover"
 ];
 for (const file of ["20-bento-home.css", "30-bases-clean.css", "40-lifeos-notes.css"]) {
   const clean = stripCssComments(cssContents[file] || "");
-  const blocks = clean.split("}");
-  for (const blk of blocks) {
-    const parts = blk.split("{");
-    if (parts.length < 2) continue;
-    const selector = parts[0];
-    const body = parts.slice(1).join("{");
+  for (const { selector, body } of extractCssRules(clean)) {
     if (!/backdrop-filter\s*:\s*(?!none)/i.test(body)) continue;
     if (nestedBlurSelectors.some((ns) => selector.includes(ns))) {
       fail(`${file} nested backdrop-filter`, `Selector ${selector.trim()} uses backdrop-filter`);
     }
   }
 }
-ok("0 nested backdrop-filter rules on inner cards/badges/chips");
+ok("0 nested backdrop-filter rules on inner cards/badges/chips (including @media/@container)");
 
 // 3. 10-lifeos-core.css required tokens, components & v1.5 modal invariants
 const coreCss = cssContents["10-lifeos-core.css"] || "";
@@ -192,7 +306,7 @@ for (const req of [
   "@container home-bento (min-width: 1220px)",
   "@container home-bento (min-width: 780px) and (max-width: 1219px)",
   "@container home-bento (max-width: 779px)",
-  "minmax(0, 25fr) minmax(0, 13.3fr) minmax(0, 21.7fr)",
+  "minmax(0, 25fr) minmax(0, 35fr)",
   "overscroll-behavior: contain",
   "scrollbar-gutter: stable",
   "prefers-reduced-transparency: reduce"
@@ -218,8 +332,8 @@ for (const req of [
   "min-width: 100%",
   "max-width: 100%",
   ":not(:has(.bases-tbody .bases-tr))",
-  ".note-knowledge",
-  'content: "Записей пока нет"'
+  ".note-project",
+  'content: "No entries yet"'
 ]) {
   if (!basesCss.includes(req)) {
     fail("30-bases-clean.css requirement", `Missing ${req}`);
@@ -234,7 +348,16 @@ if (/\.bases-table-container\s*\{[^}]*(?:display\s*:\s*none|height\s*:\s*0(?:\D|
 if (/--bases-table-row-height\s*:/i.test(stripCssComments(basesCss + homeCss))) {
   fail("Bases row height invariant", "Forbidden override of --bases-table-row-height");
 }
-ok("30-bases-clean.css auto-grid, full-width geometry, em-dash & 140ms empty state verified");
+for (const { selector, body } of extractCssRules(stripCssComments(basesCss))) {
+  if (
+    selector.includes(".bases-table-active-cell") &&
+    /display\s*:\s*none\b/i.test(body) &&
+    !selector.includes(".home-bento")
+  ) {
+    fail("30-bases-clean.css active cell guard", `Unscoped display: none on .bases-table-active-cell: ${selector}`);
+  }
+}
+ok("30-bases-clean.css auto-grid, full-width geometry, em-dash, 140ms empty state & editable active-cell guard verified");
 
 // 6. 40-lifeos-notes.css hybrid project properties compaction, Area Hub showcase & Home header isolation
 const notesCss = cssContents["40-lifeos-notes.css"] || "";
@@ -249,14 +372,49 @@ for (const req of [
   '[data-property-key="cssclasses"]',
   ':not(:has(.home-bento)) > .view-header',
   "container-name: area-hub",
-  "@container area-hub (max-width: 760px)",
-  'alt~="hub-half"',
   ".popover.hover-popover:has(.markdown-preview-view.area-hub)",
-  ".ah-action-btn"
+  ".ah-action-btn",
+  "prefers-reduced-transparency: reduce"
 ]) {
   if (!notesCss.includes(req)) {
     fail("40-lifeos-notes.css requirement", `Missing ${req}`);
   }
+}
+let propGuardFailed = false;
+for (const { selector, body } of extractCssRules(notesCssClean)) {
+  if (
+    selector.includes(".note-project") &&
+    selector.includes(".metadata-add-button") &&
+    /display\s*:\s*none\b/i.test(body)
+  ) {
+    propGuardFailed = true;
+    fail("css.propertiesEditingGuard", `.note-project hides .metadata-add-button: ${selector}`);
+  }
+  if (
+    selector.includes(".area-hub") &&
+    selector.includes(".markdown-source-view") &&
+    (
+      (selector.includes(".metadata-container") && /display\s*:\s*none\b/i.test(body)) ||
+      /--metadata-display-editing\s*:\s*none\b/i.test(body)
+    )
+  ) {
+    propGuardFailed = true;
+    fail("css.propertiesEditingGuard", `.area-hub Live Preview hides Properties: ${selector}`);
+  }
+}
+if (!propGuardFailed) {
+  ok("css.propertiesEditingGuard: .note-project add button & .area-hub Live Preview Properties unblocked");
+}
+const rtFiles = ["20-bento-home.css", "30-bases-clean.css", "40-lifeos-notes.css"];
+let rtFailed = false;
+for (const rf of rtFiles) {
+  if (!stripCssComments(cssContents[rf] || "").includes("prefers-reduced-transparency: reduce")) {
+    rtFailed = true;
+    fail("css.reducedTransparencyCoverage", `${rf} missing prefers-reduced-transparency: reduce`);
+  }
+}
+if (!rtFailed) {
+  ok("css.reducedTransparencyCoverage: 20-, 30-, 40- all include prefers-reduced-transparency: reduce");
 }
 if (!coreCss.includes(".popover.hover-popover:has(.bases-view):not(:has(.markdown-preview-view))")) {
   fail("10-lifeos-core.css Hover Preview", "Missing narrowed :not(:has(.markdown-preview-view)) selector");
@@ -286,12 +444,12 @@ for (const rel of filesToScanHex) {
   }
 }
 const coverExpectations = {
-  "99_Meta/Covers/area-tech.svg": { hex: "#0ecafb", label: "ТЕХНОЛОГИИ" },
-  "99_Meta/Covers/area-career.svg": { hex: "#f0bc12", label: "КАРЬЕРА" },
-  "99_Meta/Covers/area-study.svg": { hex: "#ba98fe", label: "ОБУЧЕНИЕ" },
-  "99_Meta/Covers/area-health.svg": { hex: "#51dd83", label: "ЗДОРОВЬЕ" },
-  "99_Meta/Covers/area-hobby.svg": { hex: "#fe8863", label: "ХОББИ" },
-  "99_Meta/Covers/area-life.svg": { hex: "#fe79b9", label: "ЖИЗНЬ" }
+  "99_Meta/Covers/area-tech.svg": { hex: "#0ecafb", label: "TECH" },
+  "99_Meta/Covers/area-career.svg": { hex: "#f0bc12", label: "CAREER" },
+  "99_Meta/Covers/area-study.svg": { hex: "#ba98fe", label: "STUDY" },
+  "99_Meta/Covers/area-health.svg": { hex: "#51dd83", label: "HEALTH" },
+  "99_Meta/Covers/area-hobby.svg": { hex: "#fe8863", label: "HOBBY" },
+  "99_Meta/Covers/area-life.svg": { hex: "#fe79b9", label: "LIFE" }
 };
 for (const [rel, exp] of Object.entries(coverExpectations)) {
   const txt = readRel(rel) || "";
@@ -305,26 +463,38 @@ for (const [rel, exp] of Object.entries(coverExpectations)) {
 ok("0 legacy sphere hex colors & all 6 SVG covers match OKLCH sphere palette");
 
 // 8. JS checks: 0 forbidden DOM contains calls, 0 inline style.color/backgroundColor, syntax check
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const forbiddenContainsRe = new RegExp("\\.con" + "tains\\(");
+const forbiddenSvgAriaLabelRe = /svg\.setAttribute\(\s*["']aria-label["']|<svg\b[^>]*\baria-label\s*=/i;
 const homeMd = readRel("00_Home.md") || "";
+const homeHeaderJs = readRel("99_Meta/Views/home-header/view.js") || "";
+const homeTodayJs = readRel("99_Meta/Views/home-today/view.js") || "";
 const homeBlocks = extractDataviewJsBlocks(homeMd);
-if (homeBlocks.length !== 3) {
-  fail("00_Home.md dataviewjs blocks", `Expected 3 blocks, found ${homeBlocks.length}`);
+if (homeBlocks.length !== 2) {
+  fail("00_Home.md dataviewjs blocks", `Expected 2 blocks, found ${homeBlocks.length}`);
 } else {
-  homeBlocks.forEach((code, idx) => {
+  const homeJsTargets = [
+    ...homeBlocks.map((code, idx) => ({ label: `00_Home.md dataviewjs[${idx}]`, code })),
+    { label: "99_Meta/Views/home-header/view.js", code: homeHeaderJs },
+    { label: "99_Meta/Views/home-today/view.js", code: homeTodayJs }
+  ];
+  for (const { label, code } of homeJsTargets) {
     try {
-      new Function(code);
+      new AsyncFunction(code);
     } catch (err) {
-      fail(`00_Home.md dataviewjs[${idx}] syntax`, err.message);
+      fail(`${label} syntax`, err.message);
     }
     if (forbiddenContainsRe.test(code)) {
-      fail(`00_Home.md dataviewjs[${idx}]`, "Forbidden DOM contains() call");
+      fail(label, "Forbidden DOM contains() call");
     }
     if (/\.style\.(?:color|backgroundColor)\s*=/.test(code)) {
-      fail(`00_Home.md dataviewjs[${idx}]`, "Forbidden inline style.color / style.backgroundColor");
+      fail(label, "Forbidden inline style.color / style.backgroundColor");
     }
-  });
-  ok("00_Home.md dataviewjs syntax, 0 contains(), 0 inline sphere colors");
+    if (forbiddenSvgAriaLabelRe.test(code)) {
+      fail(label, "Forbidden aria-label on SVG");
+    }
+  }
+  ok("00_Home.md + home-{header,today}/view.js syntax, 0 contains(), 0 inline sphere colors, 0 aria-label on SVG");
 }
 
 const auditMd = readRel("99_Meta/Audit_Attachments.md") || "";
@@ -370,6 +540,7 @@ if (!startupMatch) {
   }
   for (const req of [
     "window.LIFEOS_SCHEMA",
+    "window.__lifeos",
     "window.__lifeosModals",
     "window.__lifeosRhythm",
     "tasks_uncompleted: 0",
@@ -384,15 +555,57 @@ if (!startupMatch) {
     'label: "P4"',
     "schemaVersion: 4",
     "todayP1Done",
-    "piecewise-growth"
+    "sao-piecewise",
+    "lifeos:rhythm-invalidated",
+    "computeLevelInfo,",
+    "formatRingValue,",
+    "formatPts"
   ]) {
     if (!startupMd.includes(req)) {
       fail("startup-lifeos.md content", `Missing ${req}`);
     }
   }
+  if (startupMd.includes("Math.max(safeFmDone")) {
+    fail("startup-lifeos.md task-count", "Forbidden Math.max(safeFmDone, ...) fallback");
+  }
+  if (forbiddenSvgAriaLabelRe.test(startupMd)) {
+    fail("startup-lifeos.md SVG", "Forbidden aria-label on SVG");
+  }
+  if (/extractDateByIcon\(raw,\s*["']⏳["']\)/.test(startupMd)) {
+    fail("startup-lifeos.md project XP", "Forbidden ⏳ fallback on completed project task date");
+  }
+  if (/extractDateByIcon\(raw,\s*["']📅["']\)/.test(startupMd)) {
+    fail("startup-lifeos.md project XP", "Forbidden 📅 fallback on completed project task date");
+  }
   if (/["'`][^"'`]*иде[яи][^"'`]*["'`]/i.test(startupMd)) {
     fail("startup-lifeos.md copy", 'Forbidden legacy string literal "Идея"/"идеи"');
   }
+  const rhythmPubIdx = startupMd.indexOf("window.__lifeosRhythm = {");
+  const coldStartBranchRe = /if\s*\(\s*!isDvIndexReady\(\)\s*\)\s*\{[\s\S]*?\}\s*else\s*\{\s*dispatchReadyOnce\(\);\s*\}/;
+  const coldStartMatch = coldStartBranchRe.exec(startupMd);
+  if (!coldStartMatch) {
+    fail("startup.coldStartReadyDispatch", "startup-lifeos.md must call dispatchReadyOnce() in else branch when index is already ready");
+  } else if (rhythmPubIdx === -1 || rhythmPubIdx > coldStartMatch.index) {
+    fail("startup.coldStartReadyDispatch", "window.__lifeosRhythm must be published before cold-start dispatchReadyOnce()");
+  } else {
+    ok("startup.coldStartReadyDispatch: window.__lifeosRhythm published before cold-start lifeos:rhythm-ready dispatch");
+  }
+}
+
+const projAppendMatch = startupMd.match(/const appendTaskToProjectContent\s*=\s*\([\s\S]*?\n\};/);
+if (!projAppendMatch) {
+  fail("dispatcher.projectHeadingBoundary", "appendTaskToProjectContent not found in startup-lifeos.md");
+} else if (!projAppendMatch[0].includes("/^#{1,2}\\s/") || projAppendMatch[0].includes("/^#{1,6}\\s/")) {
+  fail("dispatcher.projectHeadingBoundary", "appendTaskToProjectContent must stop at /^#{1,2}\\s/ (not #{1,6})");
+} else {
+  ok("dispatcher.projectHeadingBoundary: appendTaskToProjectContent in startup-lifeos.md stops at /^#{1,2}\\s/ (keeps ### safe)");
+}
+
+const dispatcherMd = readRel("99_Meta/Templates/dispatcher-new-task.md") || "";
+if (!dispatcherMd.includes("window.__lifeos")) {
+  fail("dispatcher.runtimeDelegation", "dispatcher-new-task.md must delegate to window.__lifeos");
+} else {
+  ok("dispatcher.runtimeDelegation: dispatcher-new-task.md delegates to window.__lifeos");
 }
 
 const areaHeaderJs = readRel("99_Meta/Views/area-header/view.js") || "";
@@ -408,7 +621,7 @@ if (areaHeaderJs) {
   if (/\.style\.(?:color|backgroundColor)\s*=/.test(areaHeaderJs)) {
     fail("99_Meta/Views/area-header/view.js", "Forbidden inline style.color / style.backgroundColor");
   }
-  if (/svg\.setAttribute\(\s*["']aria-label["']/.test(areaHeaderJs)) {
+  if (forbiddenSvgAriaLabelRe.test(areaHeaderJs)) {
     fail("99_Meta/Views/area-header/view.js", "Forbidden aria-label on SVG");
   }
   for (const req of [
@@ -419,6 +632,7 @@ if (areaHeaderJs) {
     "defaultArea",
     'openLinkText("00_Home"',
     "lifeos:rhythm-ready",
+    "lifeos:rhythm-invalidated",
     "recentPts",
     "totalPts"
   ]) {
@@ -427,44 +641,86 @@ if (areaHeaderJs) {
     }
   }
 }
+{
+  const viewResetTargets = [
+    { rel: "99_Meta/Views/home-header/view.js", src: homeHeaderJs, mountToken: "dv.container.createDiv" },
+    { rel: "99_Meta/Views/home-today/view.js", src: homeTodayJs, mountToken: "dv.container.createDiv" },
+    { rel: "99_Meta/Views/area-header/view.js", src: areaHeaderJs, mountToken: "dv.container.appendChild" }
+  ];
+  let resetFailed = false;
+  for (const { rel, src, mountToken } of viewResetTargets) {
+    const resetIdx = src.indexOf('dv.container.textContent = ""');
+    const mountIdx = src.indexOf(mountToken);
+    if (resetIdx === -1 || (mountIdx !== -1 && resetIdx > mountIdx)) {
+      resetFailed = true;
+      fail("views.containerReset", `${rel} must clear dv.container.textContent = "" before mounting`);
+    }
+  }
+  if (!resetFailed) {
+    ok('views.containerReset: home-header, home-today & area-header clear dv.container.textContent = "" before mounting');
+  }
+}
 ok("Templates, Scripts, startup-lifeos & area-header/view.js syntax and invariants verified");
 
-// 9. 00_Home.md required blocks, schema, empty states & headings
+// 9. 00_Home.md + home-{header,today}/view.js required blocks, schema, empty states & headings
+const homeSurface = `${homeMd}\n${homeHeaderJs}\n${homeTodayJs}`;
+for (const req of [
+  "> [!bento-header]",
+  "> [!bento-today] Today",
+  "> [!bento-projects] Projects",
+  "> [!bento-resources] Inbox Resources",
+  'dv.view("99_Meta/Views/home-header")',
+  'dv.view("99_Meta/Views/home-today")'
+]) {
+  if (!homeMd.includes(req)) {
+    fail("00_Home.md layout", `Missing ${req}`);
+  }
+}
 for (const req of [
   "LIFEOS_SCHEMA",
   "window.__lifeosModals",
-  "window.__lifeosModals?.isOpen()",
-  "> [!bento-header]",
-  "> [!bento-spheres]",
-  "> [!bento-today] Сегодня",
-  "> [!bento-projects] Проекты",
-  "> [!bento-ideas] База знаний",
-  "> [!bento-resources] Входящие ресурсы",
-  "На сегодня задач нет",
-  "Все задачи на сегодня выполнены",
+  "No tasks for today",
+  "All tasks for today are done",
   "lo-empty--done",
   "bento-task-badge--prio",
+  "Rhythm",
   "schemaVersion: 4",
   "todayP1Done",
-  "piecewise-growth"
+  "sao-piecewise"
 ]) {
-  if (!homeMd.includes(req)) {
-    fail("00_Home.md content", `Missing ${req}`);
+  if (!homeSurface.includes(req)) {
+    fail("Home surface content", `Missing ${req}`);
   }
 }
-if (homeMd.includes("openLifeosModal")) {
-  fail("00_Home.md dedup", "Forbidden duplicated openLifeosModal in 00_Home.md");
+for (const forbidden of ["Ритм", "Темп", "Pace", "active14", "rhythmPct", "03_Knowledge", "Knowledge.base", "bento-ideas"]) {
+  if (homeSurface.includes(forbidden)) {
+    fail("Home surface cleanup", `Forbidden leftover "${forbidden}" in Home surface`);
+  }
 }
-ok("00_Home.md flat callouts, window.__lifeosModals delegation, 4 Today states & Входящие ресурсы verified");
+const homeCallouts = Array.from(homeMd.matchAll(/^>\s*\[!([^\]]+)\]/gm), (m) => m[1].trim());
+const expectedHomeCallouts = ["bento-header", "bento-today", "bento-projects", "bento-resources"];
+if (JSON.stringify(homeCallouts) !== JSON.stringify(expectedHomeCallouts)) {
+  fail("00_Home.md callouts", `Expected strictly ${expectedHomeCallouts.join(", ")}, got ${homeCallouts.join(", ")}`);
+}
+if (/\b(?:fetch|requestUrl)\s*\(/.test(homeSurface)) {
+  fail("Home surface network", "Forbidden external fetch()/requestUrl() call in Home surface");
+}
+if (homeSurface.includes("openLifeosModal")) {
+  fail("Home surface dedup", "Forbidden duplicated openLifeosModal in Home surface");
+}
+if (homeSurface.includes("const ptsForLevel") || homeSurface.includes("const getEffectiveTaskWeight")) {
+  fail("Home surface single-source-of-truth", "Forbidden duplicated progression math in Home surface");
+}
+ok("00_Home.md 4 flat callouts + dv.view(home-{header,today}), 0 network calls, window.__lifeosModals delegation, 4 Today states & Inbox Resources verified");
 
-// 10. Area hubs: flat showcase structure, 1-word titles & 3 base embeds
+// 10. Area hubs: flat showcase structure, 1-word titles & 2 base embeds
 const areaExpectations = {
-  "01_Areas/Tech.md": { title: "Технологии", slug: "tech", projView: "Проекты" },
-  "01_Areas/Career.md": { title: "Карьера", slug: "career", projView: "Проекты" },
-  "01_Areas/Study.md": { title: "Обучение", slug: "study", projView: "Проекты" },
-  "01_Areas/Health.md": { title: "Здоровье", slug: "health", projView: "Проекты · Лайт" },
-  "01_Areas/Hobby.md": { title: "Хобби", slug: "hobby", projView: "Проекты · Лайт" },
-  "01_Areas/Life.md": { title: "Жизнь", slug: "life", projView: "Проекты" }
+  "01_Areas/Tech.md": { title: "Tech", slug: "tech", projView: "Projects" },
+  "01_Areas/Career.md": { title: "Career", slug: "career", projView: "Projects" },
+  "01_Areas/Study.md": { title: "Study", slug: "study", projView: "Projects" },
+  "01_Areas/Health.md": { title: "Health", slug: "health", projView: "Projects · Light" },
+  "01_Areas/Hobby.md": { title: "Hobby", slug: "hobby", projView: "Projects · Light" },
+  "01_Areas/Life.md": { title: "Life", slug: "life", projView: "Projects" }
 };
 for (const [rel, exp] of Object.entries(areaExpectations)) {
   const txt = readRel(rel) || "";
@@ -480,17 +736,20 @@ for (const [rel, exp] of Object.entries(areaExpectations)) {
   if (txt.includes("> [!")) {
     fail(`${rel} callout`, "Area hub must be flat Markdown without Callout wrappers");
   }
+  const embeds = txt.match(/!\[\[98_Bases\/Area_Hub\.base#[^\]]+\]\]/g) || [];
+  if (embeds.length !== 2) {
+    fail(`${rel} embeds count`, `Expected 2 Area_Hub.base embeds, found ${embeds.length}`);
+  }
   for (const emb of [
     `![[98_Bases/Area_Hub.base#${exp.projView}|hub-projects]]`,
-    "![[98_Bases/Area_Hub.base#База знаний|hub-kb hub-half]]",
-    "![[98_Bases/Area_Hub.base#Ресурсы|hub-res hub-half]]"
+    "![[98_Bases/Area_Hub.base#Resources|hub-res]]"
   ]) {
     if (!txt.includes(emb)) {
       fail(`${rel} embed`, `Missing ${emb}`);
     }
   }
 }
-ok("All 6 Area hubs have flat showcase structure, 1-word titles & 3 Area_Hub.base embeds");
+ok("All 6 Area hubs have flat showcase structure, 1-word titles & 2 Area_Hub.base embeds");
 
 // 11. Bases 1.15.1 checks
 const baseChecks = {
@@ -498,14 +757,12 @@ const baseChecks = {
     "prio_rank:",
     "status_rank:",
     "sphere_badge:",
-    "prio_badge:",
-    "status_badge:",
-    "due_badge:",
+    "packed_meta:",
     "area.asFile().basename",
     "/ 86400000).round(0)",
     "bh-prog",
-    'priority == "Критичный"',
-    'priority == "Высокий"'
+    'priority == "Critical"',
+    'priority == "High"'
   ],
   "98_Bases/Area_Hub.base": [
     'note.area.isType("string")',
@@ -513,37 +770,26 @@ const baseChecks = {
     "updated_short:",
     "prio_rank:",
     "status_rank:",
-    "sphere_badge:",
     "prio_badge:",
     "status_badge:",
-    "res_status_badge:",
     "due_badge:",
     "area.asFile().basename",
     "bh-prog",
-    'priority == "Критичный"',
-    'priority == "Высокий"',
-    "displayName: Название",
-    "name: Проекты",
-    "name: Проекты · Лайт",
-    "name: Канбан проектов",
-    "name: База знаний",
-    "name: Ресурсы",
-    "name: Все записи"
+    'priority == "Critical"',
+    'priority == "High"',
+    "displayName: Name",
+    "name: Projects",
+    "name: Projects · Light",
+    "name: Projects Kanban",
+    "name: Resources",
+    "name: All Notes"
   ],
   "98_Bases/Resources.base": [
     "status_rank:",
     "sphere_badge:",
-    "res_status_badge:",
     "area.asFile().basename",
     "Reading",
     "Processed"
-  ],
-  "98_Bases/Knowledge.base": [
-    "sphere_badge:",
-    "status_badge:",
-    "area.asFile().basename",
-    "- formula.sphere_badge",
-    "- formula.status_badge"
   ],
   "98_Bases/Related.base": [
     "file.hasLink(this.file)",
@@ -594,7 +840,6 @@ const mdFilesToCheckEmbeds = [
   "00_Home.md",
   ...listRelFiles("01_Areas", ".md"),
   ...listRelFiles("02_Projects", ".md"),
-  ...listRelFiles("03_Knowledge", ".md"),
   ...listRelFiles("98_Bases", ".md"),
   ...listRelFiles("99_Meta/Templates", ".md")
 ];
@@ -611,7 +856,156 @@ for (const rel of mdFilesToCheckEmbeds) {
     }
   }
 }
-ok("Projects.base, Area_Hub.base, Resources.base, Knowledge.base, Related.base formulas, sort, asLink & #View embeds verified");
+ok("Projects.base, Area_Hub.base, Resources.base, Related.base formulas, sort, asLink & #View embeds verified");
+
+// 11b. Patch 5 Bases checks: kanbanGroupOrderHasNull, editableProjectProperties, displayName disambiguation & schema.priorityConsistency
+let kanbanFailed = false;
+let editableFailed = false;
+let displayNameFailed = false;
+for (const rel of listRelFiles("98_Bases", ".base")) {
+  const txt = readRel(rel) || "";
+  const views = parseBaseViews(txt);
+  for (const v of views) {
+    if (v.type === "kanban") {
+      if (!v.groupOrder.includes("null")) {
+        kanbanFailed = true;
+        fail("bases.kanbanGroupOrderHasNull", `${rel}#${v.name} missing null in groupOrder`);
+      }
+      if (rel === "98_Bases/Resources.base" && v.name === "Board" && v.groupOrder.includes("Active")) {
+        kanbanFailed = true;
+        fail("bases.kanbanGroupOrderHasNull", `${rel}#${v.name} must not include project status Active in groupOrder`);
+      }
+    }
+  }
+  const props = parseBaseProperties(txt);
+  const nativeLabels = new Map();
+  for (const p of props) {
+    if (p.key.startsWith("note.") || p.key.startsWith("file.")) {
+      nativeLabels.set(p.displayName, p.key);
+    }
+  }
+  for (const p of props) {
+    if (p.key.startsWith("formula.") && nativeLabels.has(p.displayName)) {
+      displayNameFailed = true;
+      fail(
+        "bases.displayNameCollision",
+        `${rel}: ${p.key} collides with ${nativeLabels.get(p.displayName)} on "${p.displayName}"`
+      );
+    }
+  }
+}
+if (!kanbanFailed) {
+  ok("bases.kanbanGroupOrderHasNull: all kanban views include null (no Active in Resources.base#Board)");
+}
+if (!displayNameFailed) {
+  ok("bases.displayNameCollision: 0 formula.* vs note.*/file.* displayName collisions");
+}
+
+const hasOrderProp = (orderList, reqProp) => {
+  const bare = reqProp.startsWith("note.") ? reqProp.slice(5) : reqProp;
+  return orderList.includes(reqProp) || orderList.includes(bare);
+};
+
+const areaHubViews = parseBaseViews(readRel("98_Bases/Area_Hub.base") || "");
+const areaProjView = areaHubViews.find((v) => v.name === "Projects");
+if (!areaProjView) {
+  editableFailed = true;
+  fail("bases.editableProjectProperties", "Area_Hub.base#Projects view not found");
+} else {
+  if (areaProjView.hasGroupBy) {
+    editableFailed = true;
+    fail("bases.editableProjectProperties", "Area_Hub.base#Projects must not have groupBy");
+  }
+  for (const reqProp of ["note.status", "note.priority", "note.due", "formula.progress_bar"]) {
+    if (!hasOrderProp(areaProjView.order, reqProp)) {
+      editableFailed = true;
+      fail("bases.editableProjectProperties", `Area_Hub.base#Projects order missing ${reqProp}`);
+    }
+  }
+}
+
+const projectsViews = parseBaseViews(readRel("98_Bases/Projects.base") || "");
+const allProjView = projectsViews.find((v) => v.name === "All Projects");
+if (!allProjView) {
+  editableFailed = true;
+  fail("bases.editableProjectProperties", "Projects.base#All Projects view not found");
+} else {
+  for (const reqProp of [
+    "note.status",
+    "note.area",
+    "note.priority",
+    "note.due",
+    "formula.progress_bar",
+    "note.tasks_done",
+    "note.tasks_total"
+  ]) {
+    if (!hasOrderProp(allProjView.order, reqProp)) {
+      editableFailed = true;
+      fail("bases.editableProjectProperties", `Projects.base#All Projects order missing ${reqProp}`);
+    }
+  }
+}
+if (!editableFailed) {
+  ok("bases.editableProjectProperties: Area_Hub.base#Projects & Projects.base#All Projects expose native editable columns");
+}
+
+const CANONICAL_PRIORITIES = ["Critical", "High", "Medium", "Low"];
+let prioFailed = false;
+const agentsMd = readRel("AGENTS.md") || "";
+const tplProjectMd = readRel("99_Meta/Templates/tpl-project.md") || "";
+for (const p of CANONICAL_PRIORITIES) {
+  if (!agentsMd.includes(p)) {
+    prioFailed = true;
+    fail("schema.priorityConsistency", `AGENTS.md missing canonical priority "${p}"`);
+  }
+  if (!tplProjectMd.includes(`"${p}"`)) {
+    prioFailed = true;
+    fail("schema.priorityConsistency", `tpl-project.md missing canonical priority "${p}"`);
+  }
+  if (!startupMd.includes(`value: "${p}"`)) {
+    prioFailed = true;
+    fail("schema.priorityConsistency", `startup-lifeos.md missing canonical priority value "${p}"`);
+  }
+}
+if (agentsMd.includes("`priority` (`P1`–`P4`)")) {
+  prioFailed = true;
+  fail("schema.priorityConsistency", "AGENTS.md still documents legacy P1-P4 project priority enum");
+}
+if (!/^due:/m.test(tplProjectMd) || /if\s*\(\s*dueValue\s*\)\s*\{[^}]*due:/s.test(tplProjectMd)) {
+  prioFailed = true;
+  fail("schema.priorityConsistency", "tpl-project.md must always emit due: field");
+}
+if (!startupMd.includes('dueValue ? `due: ${dueValue}` : "due:"')) {
+  prioFailed = true;
+  fail("schema.priorityConsistency", "startup-lifeos.md openProject must always emit due: field");
+}
+for (const baseRel of ["98_Bases/Area_Hub.base", "98_Bases/Projects.base", "98_Bases/Related.base"]) {
+  const bTxt = readRel(baseRel) || "";
+  for (const p of CANONICAL_PRIORITIES) {
+    if (!bTxt.includes(`priority == "${p}"`)) {
+      prioFailed = true;
+      fail("schema.priorityConsistency", `${baseRel} missing canonical priority "${p}"`);
+    }
+  }
+  for (const pCode of ["P1", "P2", "P3", "P4"]) {
+    if (!bTxt.includes(`priority == "${pCode}"`)) {
+      prioFailed = true;
+      fail("schema.priorityConsistency", `${baseRel} missing fallback priority "${pCode}"`);
+    }
+  }
+}
+for (const projRel of listRelFiles("02_Projects", ".md")) {
+  const fm = extractFrontmatter(readRel(projRel) || "");
+  const pm = fm.match(/^priority:\s*(.+?)\s*$/m);
+  const val = pm ? pm[1].trim().replace(/^["']|["']$/g, "") : "";
+  if (!CANONICAL_PRIORITIES.includes(val)) {
+    prioFailed = true;
+    fail("schema.priorityConsistency", `${projRel} has non-canonical priority "${val}"`);
+  }
+}
+if (!prioFailed) {
+  ok("schema.priorityConsistency: AGENTS.md, tpl-project.md, startup-lifeos.md, .base & 02_Projects/*.md aligned");
+}
 
 // 12. WebClipper JSON sync
 for (const rel of listRelFiles("99_Meta/WebClipper", ".json")) {
@@ -647,34 +1041,41 @@ for (const rel of listRelFiles("99_Meta/WebClipper", ".json")) {
 }
 ok("WebClipper JSON templates synced (title, Inbox, wikilink area, YouTube player + |transcript)");
 
-// 13. tpl-daily.md v1.2 tails
+// 13. tpl-daily.md & non-editable daily navigation bar
 const tplDaily = readRel("99_Meta/Templates/tpl-daily.md") || "";
 if (/^#\s+/m.test(tplDaily)) {
   fail("tpl-daily.md H1", "Duplicate H1 heading found");
 }
 for (const req of [
   "window.moment",
-  "[[04_Daily/${prev}|← Вчера]]",
-  "[[00_Home|Главная]]",
-  "[[04_Daily/${next}|Завтра →]]",
-  "## Задачи",
-  "## Заметки дня"
+  "## Tasks",
+  "### Extra",
+  "## Notes"
 ]) {
   if (!tplDaily.includes(req)) {
     fail("tpl-daily.md content", `Missing ${req}`);
   }
 }
-ok("tpl-daily.md deterministic date, 0 duplicate H1 & valid 04_Daily links verified");
+for (const forbidden of ["[[00_Home|Главная]]", "## Фокус дня", "## Заметки дня", "## Итог вечера"]) {
+  if (tplDaily.includes(forbidden)) {
+    fail("tpl-daily.md forbidden", `Forbidden token "${forbidden}" in tpl-daily.md`);
+  }
+}
+const startupDailyNavSrc = readRel("99_Meta/Templates/startup-lifeos.md") || "";
+if (!startupDailyNavSrc.includes("lifeos-daily-nav")) {
+  fail("startup-lifeos.md daily nav", "Missing lifeos-daily-nav injector in startup-lifeos.md");
+}
+const notesCssDailyNavSrc = readRel(".obsidian/snippets/40-lifeos-notes.css") || "";
+if (!notesCssDailyNavSrc.includes("lifeos-daily-nav")) {
+  fail("40-lifeos-notes.css daily nav", "Missing lifeos-daily-nav styles in 40-lifeos-notes.css");
+}
+ok("tpl-daily.md unified format & non-editable lifeos-daily-nav verified");
 
 // 14. Centralized Related.base, 1-word area aliases & disk tails
-const projectAndKnowledgeFiles = [
-  ...listRelFiles("02_Projects", ".md"),
-  ...listRelFiles("03_Knowledge", ".md")
-];
+const projectFiles = listRelFiles("02_Projects", ".md");
 const relatedUsers = [
-  ...projectAndKnowledgeFiles,
-  "99_Meta/Templates/tpl-project.md",
-  "99_Meta/Templates/tpl-note.md"
+  ...projectFiles,
+  "99_Meta/Templates/tpl-project.md"
 ];
 for (const rel of relatedUsers) {
   const txt = readRel(rel) || "";
@@ -685,14 +1086,19 @@ for (const rel of relatedUsers) {
     fail(`${rel} local base block`, "Contains legacy inline ```base block");
   }
 }
-for (const rel of projectAndKnowledgeFiles) {
+for (const rel of projectFiles) {
   const txt = readRel(rel) || "";
   if (txt.includes("Технологии и код")) {
     fail(`${rel} legacy alias`, "Contains legacy alias Технологии и код");
   }
 }
-if (fs.existsSync(path.join(VAULT_ROOT, "Без названия.md")) || fs.existsSync(path.join(VAULT_ROOT, "Без названия 1.md"))) {
-  fail("Root untitled note", "Без названия.md or Без названия 1.md still exists");
+if (
+  fs.existsSync(path.join(VAULT_ROOT, "Untitled.md")) ||
+  fs.existsSync(path.join(VAULT_ROOT, "Untitled 1.md")) ||
+  fs.existsSync(path.join(VAULT_ROOT, "Без названия.md")) ||
+  fs.existsSync(path.join(VAULT_ROOT, "Без названия 1.md"))
+) {
+  fail("Root untitled note", "Untitled.md or legacy untitled note still exists");
 }
 for (const rel of listRelFiles("04_Daily", ".md")) {
   const dailyTxt = readRel(rel) || "";
@@ -707,8 +1113,8 @@ ok("Related.base centralization, 1-word area aliases & disk cleanup verified");
 const taskCountRaw = readRel(".obsidian/plugins/task-count/data.json");
 if (taskCountRaw) {
   const tc = JSON.parse(taskCountRaw);
-  if (tc.autoTasksCount !== false) {
-    fail("task-count/data.json", "Expected autoTasksCount: false");
+  if (tc.autoTasksCount !== true) {
+    fail("task-count/data.json", "Expected autoTasksCount: true");
   }
   const doneSt = Array.isArray(tc.completedTasksStatuses) ? tc.completedTasksStatuses : [];
   if (!doneSt.includes("x") || !doneSt.includes("X")) {
@@ -733,8 +1139,9 @@ if (dailyNotesRaw && templaterRaw) {
     fail("templater-obsidian/data.json", "Missing startup-lifeos.md in startup_templates");
   }
 }
-const workspacesRaw = readRel(".obsidian/workspaces.json");
-if (workspacesRaw) {
+const workspacesFull = path.join(VAULT_ROOT, ".obsidian/workspaces.json");
+if (fs.existsSync(workspacesFull)) {
+  const workspacesRaw = fs.readFileSync(workspacesFull, "utf8");
   JSON.parse(workspacesRaw);
   if (workspacesRaw.includes("lucide-ghost")) {
     fail("workspaces.json", "Contains ghost tabs (lucide-ghost) for disabled core plugins");
@@ -749,6 +1156,98 @@ if (appearanceRaw) {
   }
 }
 ok("Obsidian configs (task-count, daily-notes Single Owner, workspaces, appearance fonts) verified");
+
+// 16. Patch 7: 03_Knowledge surgical removal guard
+{
+  let kbRemovedFailed = false;
+  const removedPaths = [
+    "03_Knowledge",
+    "98_Bases/Knowledge.base",
+    "99_Meta/Templates/tpl-note.md",
+    "99_Meta/Templates/dispatcher-new-note.md"
+  ];
+  for (const rel of removedPaths) {
+    if (fs.existsSync(path.join(VAULT_ROOT, rel))) {
+      kbRemovedFailed = true;
+      fail("knowledge.removed", `Removed path still exists: ${rel}`);
+    }
+  }
+  const forbiddenKbTokens = ["03_Knowledge", "openNote", "knowledgeCount", "hub-kb", "hub-half"];
+  const kbCleanFiles = [
+    "99_Meta/Templates/startup-lifeos.md",
+    "99_Meta/Views/area-header/view.js",
+    "98_Bases/Area_Hub.base",
+    ...listRelFiles("01_Areas", ".md"),
+    ".obsidian/plugins/templater-obsidian/data.json",
+    "AGENTS.md"
+  ];
+  for (const rel of kbCleanFiles) {
+    const txt = readRel(rel) || "";
+    for (const tok of forbiddenKbTokens) {
+      if (txt.includes(tok)) {
+        kbRemovedFailed = true;
+        fail("knowledge.removed", `Forbidden token "${tok}" found in ${rel}`);
+      }
+    }
+  }
+  if (!kbRemovedFailed) {
+    ok("knowledge.removed: 4 Knowledge paths deleted & 0 leftover tokens in JS/Bases/Areas/Templater/AGENTS");
+  }
+}
+
+// 17. L1: strict i18n.zeroCyrillic gate across all system files (zero allowlist)
+{
+  const walkRelFiles = (relDir) => {
+    const full = path.join(VAULT_ROOT, relDir);
+    if (!fs.existsSync(full)) return [];
+    const out = [];
+    for (const entry of fs.readdirSync(full, { withFileTypes: true })) {
+      const childRel = path.posix.join(relDir, entry.name);
+      if (entry.isDirectory()) {
+        out.push(...walkRelFiles(childRel));
+      } else {
+        out.push(childRel);
+      }
+    }
+    return out;
+  };
+
+  const cyrillicRe = /[А-Яа-яЁё]/;
+  const systemFiles = [
+    "AGENTS.md",
+    "00_Home.md",
+    ".gitattributes",
+    ".stignore-shared",
+    ...listRelFiles("01_Areas", ".md"),
+    ...walkRelFiles("98_Bases"),
+    ...walkRelFiles("99_Meta/Templates"),
+    ...walkRelFiles("99_Meta/Views"),
+    ...listRelFiles("99_Meta/Covers", ".svg"),
+    ...listRelFiles("99_Meta/WebClipper", ".json"),
+    "99_Meta/Audit_Attachments.md",
+    ...listRelFiles(".obsidian/snippets", ".css")
+  ];
+
+  const violations = [];
+  for (const rel of systemFiles) {
+    const txt = readRel(rel);
+    if (txt == null) continue;
+    const lines = txt.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      if (cyrillicRe.test(lines[i])) {
+        violations.push(`${rel}:${i + 1} -> ${lines[i].trim().slice(0, 80)}`);
+      }
+    }
+  }
+
+  if (violations.length > 0) {
+    for (const v of violations) {
+      fail("i18n.zeroCyrillic", v);
+    }
+  } else {
+    ok(`i18n.zeroCyrillic: strictly 0 Cyrillic characters across ${systemFiles.length} system files (zero allowlist)`);
+  }
+}
 
 console.log(`\nLifeOS Validation: ${checks.length} passed, ${errors.length} failed.`);
 for (const line of checks) console.log("  " + line);

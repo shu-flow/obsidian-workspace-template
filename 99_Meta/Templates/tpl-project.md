@@ -2,48 +2,48 @@
 const projectTitle = tp.file.title;
 
 const areas = [
-  { label: "Технологии", sphere: "tech", link: "[[01_Areas/Tech|Технологии]]", cover: "[[99_Meta/Covers/area-tech.svg]]" },
-  { label: "Карьера", sphere: "career", link: "[[01_Areas/Career|Карьера]]", cover: "[[99_Meta/Covers/area-career.svg]]" },
-  { label: "Обучение", sphere: "study", link: "[[01_Areas/Study|Обучение]]", cover: "[[99_Meta/Covers/area-study.svg]]" },
-  { label: "Здоровье", sphere: "health", link: "[[01_Areas/Health|Здоровье]]", cover: "[[99_Meta/Covers/area-health.svg]]" },
-  { label: "Хобби", sphere: "hobby", link: "[[01_Areas/Hobby|Хобби]]", cover: "[[99_Meta/Covers/area-hobby.svg]]" },
-  { label: "Жизнь", sphere: "life", link: "[[01_Areas/Life|Жизнь]]", cover: "[[99_Meta/Covers/area-life.svg]]" }
+  { label: "Tech", sphere: "tech", link: "[[01_Areas/Tech|Tech]]", cover: "[[99_Meta/Covers/area-tech.svg]]" },
+  { label: "Career", sphere: "career", link: "[[01_Areas/Career|Career]]", cover: "[[99_Meta/Covers/area-career.svg]]" },
+  { label: "Study", sphere: "study", link: "[[01_Areas/Study|Study]]", cover: "[[99_Meta/Covers/area-study.svg]]" },
+  { label: "Health", sphere: "health", link: "[[01_Areas/Health|Health]]", cover: "[[99_Meta/Covers/area-health.svg]]" },
+  { label: "Hobby", sphere: "hobby", link: "[[01_Areas/Hobby|Hobby]]", cover: "[[99_Meta/Covers/area-hobby.svg]]" },
+  { label: "Life", sphere: "life", link: "[[01_Areas/Life|Life]]", cover: "[[99_Meta/Covers/area-life.svg]]" }
 ];
 
 const pickedArea = (await tp.system.suggester(
   areas.map((a) => a.label),
   areas,
   false,
-  "Выбери сферу жизни"
+  "Select life area"
 )) || areas[5];
 
 const statuses = ["Active", "Backlog", "Paused", "Done", "Archived"];
 const pickedStatus = (await tp.system.suggester(
   [
-    "Active — сразу в фокус",
-    "Backlog — в планах",
-    "Paused — на паузе",
-    "Done — завершён",
-    "Archived — в архив"
+    "Active — in focus now",
+    "Backlog — planned",
+    "Paused — on hold",
+    "Done — completed",
+    "Archived — archived"
   ],
   statuses,
   false,
-  "Начальный статус"
+  "Initial status"
 )) || "Active";
 
-const priorities = ["Критичный", "Высокий", "Средний", "Низкий"];
+const priorities = ["Critical", "High", "Medium", "Low"];
 const pickedPriority = (await tp.system.suggester(
-  ["Критичный", "Высокий", "Средний", "Низкий"],
+  ["Critical", "High", "Medium", "Low"],
   priorities,
   false,
-  "Приоритет проекта"
-)) || "Средний";
+  "Project priority"
+)) || "Medium";
 
-const rawDue = await tp.system.prompt("Дедлайн (YYYY-MM-DD, оставь пустым если без срока)", "");
+const rawDue = await tp.system.prompt("Due date (YYYY-MM-DD, leave empty if none)", "");
 const trimmedDue = rawDue ? rawDue.trim() : "";
 const dueValue = /^\d{4}-\d{2}-\d{2}$/.test(trimmedDue) ? trimmedDue : "";
 if (trimmedDue && !dueValue) {
-  new Notice("Формат дедлайна должен быть YYYY-MM-DD — поле due пропущено.");
+  new Notice("Due date must use YYYY-MM-DD format — due field left empty.");
 }
 -%>
 ---
@@ -52,9 +52,7 @@ title: "<% projectTitle.replace(/\\/g, '\\\\').replace(/"/g, '\\"') %>"
 status: <% pickedStatus %>
 area: "<% pickedArea.link %>"
 priority: <% pickedPriority %>
-<%* if (dueValue) { -%>
-due: <% dueValue %>
-<%* } -%>
+due:<% dueValue ? " " + dueValue : "" %>
 cover: "<% pickedArea.cover %>"
 created: <% tp.date.now("YYYY-MM-DD") %>
 tasks_done: 0
@@ -63,10 +61,10 @@ tasks_uncompleted: 0
 cssclasses: [note-project, sphere-<% pickedArea.sphere %>]
 ---
 
-Краткая цель проекта и критерий завершения.
+Brief project goal and completion criteria.
 
-## Задачи
+## Tasks
 
-## Связанные заметки
+## Related Notes
 
 ![[98_Bases/Related.base]]

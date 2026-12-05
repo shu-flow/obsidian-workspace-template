@@ -12,49 +12,49 @@ const LIFEOS_SCHEMA = {
     {
       key: "Tech",
       slug: "tech",
-      label: "Технологии",
+      label: "Tech",
       target: "01_Areas/Tech",
-      link: "[[01_Areas/Tech|Технологии]]",
+      link: "[[01_Areas/Tech|Tech]]",
       cover: "[[99_Meta/Covers/area-tech.svg]]"
     },
     {
       key: "Career",
       slug: "career",
-      label: "Карьера",
+      label: "Career",
       target: "01_Areas/Career",
-      link: "[[01_Areas/Career|Карьера]]",
+      link: "[[01_Areas/Career|Career]]",
       cover: "[[99_Meta/Covers/area-career.svg]]"
     },
     {
       key: "Study",
       slug: "study",
-      label: "Обучение",
+      label: "Study",
       target: "01_Areas/Study",
-      link: "[[01_Areas/Study|Обучение]]",
+      link: "[[01_Areas/Study|Study]]",
       cover: "[[99_Meta/Covers/area-study.svg]]"
     },
     {
       key: "Health",
       slug: "health",
-      label: "Здоровье",
+      label: "Health",
       target: "01_Areas/Health",
-      link: "[[01_Areas/Health|Здоровье]]",
+      link: "[[01_Areas/Health|Health]]",
       cover: "[[99_Meta/Covers/area-health.svg]]"
     },
     {
       key: "Hobby",
       slug: "hobby",
-      label: "Хобби",
+      label: "Hobby",
       target: "01_Areas/Hobby",
-      link: "[[01_Areas/Hobby|Хобби]]",
+      link: "[[01_Areas/Hobby|Hobby]]",
       cover: "[[99_Meta/Covers/area-hobby.svg]]"
     },
     {
       key: "Life",
       slug: "life",
-      label: "Жизнь",
+      label: "Life",
       target: "01_Areas/Life",
-      link: "[[01_Areas/Life|Жизнь]]",
+      link: "[[01_Areas/Life|Life]]",
       cover: "[[99_Meta/Covers/area-life.svg]]"
     }
   ],
@@ -71,10 +71,10 @@ const LIFEOS_SCHEMA = {
     { value: "Paused", slug: "paused", label: "Paused" }
   ],
   priorities: [
-    { value: "Критичный", slug: "critical", label: "P1", fullLabel: "Критичный" },
-    { value: "Высокий", slug: "high", label: "P2", fullLabel: "Высокий" },
-    { value: "Средний", slug: "medium", label: "P3", fullLabel: "Средний" },
-    { value: "Низкий", slug: "low", label: "P4", fullLabel: "Низкий" }
+    { value: "Critical", slug: "critical", label: "P1", fullLabel: "Critical" },
+    { value: "High", slug: "high", label: "P2", fullLabel: "High" },
+    { value: "Medium", slug: "medium", label: "P3", fullLabel: "Medium" },
+    { value: "Low", slug: "low", label: "P4", fullLabel: "Low" }
   ],
   resourceStatuses: [
     { value: "Inbox", slug: "inbox", label: "Inbox" },
@@ -83,7 +83,7 @@ const LIFEOS_SCHEMA = {
   ],
   progression: {
     maxLevel: 100,
-    curveType: "piecewise-growth",
+    curveType: "sao-piecewise",
     resonanceCap: 6,
     dailyP1Cap: 3,
     weights: { P1: 1.0, P2: 0.65, P3: 0.25, P4: 0.05, none: 0.0 },
@@ -97,6 +97,99 @@ const LIFEOS_SCHEMA = {
   }
 };
 window.LIFEOS_SCHEMA = LIFEOS_SCHEMA;
+
+const LIFEOS_SPHERE_ALIAS_MAP = new Map([
+  ["tech", "tech"],
+  ["career", "career"],
+  ["study", "study"],
+  ["health", "health"],
+  ["hobby", "hobby"],
+  ["life", "life"]
+]);
+
+const extractAreaCandidates = (item) => {
+  if (item == null) return [];
+  if (typeof item === "object") {
+    const out = [];
+    if (typeof item.path === "string" && item.path.trim()) out.push(item.path.trim());
+    if (typeof item.display === "string" && item.display.trim()) out.push(item.display.trim());
+    if (out.length === 0) {
+      const str = String(item);
+      if (str && str !== "[object Object]" && str.trim()) out.push(str.trim());
+    }
+    return out;
+  }
+  const str = String(item).trim();
+  return str ? [str] : [];
+};
+
+const matchSphereAliasStrict = (raw) => {
+  const text = String(raw || "").trim().toLowerCase();
+  if (!text) return "";
+  const direct = LIFEOS_SPHERE_ALIAS_MAP.get(text);
+  if (direct) return direct;
+
+  const parts = [];
+  const linkRe = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
+  let lm;
+  while ((lm = linkRe.exec(text)) !== null) {
+    if (lm[1]) parts.push(lm[1]);
+    if (lm[2]) parts.push(lm[2]);
+  }
+  if (parts.length === 0) {
+    parts.push(text.replace(/^["'\[\]]+|["'\[\]]+$/g, ""));
+  }
+
+  for (const part of parts) {
+    const norm = String(part || "")
+      .trim()
+      .replace(/#.*$/, "")
+      .replace(/\.md$/i, "")
+      .trim();
+    if (!norm) continue;
+    const exact = LIFEOS_SPHERE_ALIAS_MAP.get(norm);
+    if (exact) return exact;
+    const tail = norm.split("/").pop()?.trim() || "";
+    if (tail) {
+      const tailMatch = LIFEOS_SPHERE_ALIAS_MAP.get(tail);
+      if (tailMatch) return tailMatch;
+    }
+    const words = norm.split(/[^\p{L}0-9]+/u).filter(Boolean);
+    for (const w of words) {
+      const wordMatch = LIFEOS_SPHERE_ALIAS_MAP.get(w);
+      if (wordMatch) return wordMatch;
+    }
+  }
+  return "";
+};
+
+const resolveSphereFromAreaAndClasses = (areaVal, cssclasses) => {
+  const areaItems = Array.isArray(areaVal) ? areaVal : areaVal != null ? [areaVal] : [];
+  for (const item of areaItems) {
+    for (const cand of extractAreaCandidates(item)) {
+      const matched = matchSphereAliasStrict(cand);
+      if (matched) return matched;
+    }
+  }
+  const classes = Array.isArray(cssclasses)
+    ? cssclasses
+    : typeof cssclasses === "string"
+      ? [cssclasses]
+      : [];
+  for (const c of classes) {
+    const m = String(c || "").match(/^(?:sphere|area)-(tech|career|study|health|hobby|life)$/i);
+    if (m) return m[1].toLowerCase();
+  }
+  return "";
+};
+
+LIFEOS_SCHEMA.sphereAliasMap = LIFEOS_SPHERE_ALIAS_MAP;
+LIFEOS_SCHEMA.resolveSphere = resolveSphereFromAreaAndClasses;
+
+const isDailyNoteBodyReady = (body) => {
+  const text = String(body || "");
+  return Boolean(text.trim()) && /^##\s+Tasks\s*$/m.test(text) && !text.includes("<%");
+};
 
 const formatLocalIsoDate = (d) => {
   const yyyy = String(d.getFullYear());
@@ -112,15 +205,599 @@ const getShiftedIsoDate = (offsetDays = 0) => {
   return formatLocalIsoDate(d);
 };
 
+const parseIsoDate = (iso) => {
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0, 0);
+};
+
+const extractDateByIcon = (text, icon) => {
+  const re = new RegExp(`${icon}\\s*(\\d{4}-\\d{2}-\\d{2})`);
+  const m = String(text || "").match(re);
+  return m ? m[1] : "";
+};
+
+const extractScheduledDate = (text) => extractDateByIcon(text, "⏳");
+const extractDueDate = (text) => extractDateByIcon(text, "📅");
+
+const getPriorityRank = (prio) => {
+  const p = String(prio || "").trim().toLowerCase();
+  if (p === "critical" || p === "p1" || p === "1-critical") return 1;
+  if (p === "high" || p === "p2" || p === "2-high") return 2;
+  if (p === "medium" || p === "p3" || p === "3-medium") return 3;
+  if (p === "low" || p === "p4" || p === "4-low") return 4;
+  return 9;
+};
+
+const TASK_PRIO_PREFIX_RE = /^\[P([1-4])\](?=\s+)(?!\()/i;
+
+const isFlowTask = (rawText) => {
+  const m = String(rawText || "").trimStart().match(TASK_PRIO_PREFIX_RE);
+  if (!m) return false;
+  const rank = Number(m[1]);
+  return rank === 1 || rank === 2;
+};
+
+const getTaskWeight = (rawText) => {
+  const m = String(rawText || "").trimStart().match(TASK_PRIO_PREFIX_RE);
+  const weights = LIFEOS_SCHEMA.progression.weights || {};
+  if (!m) return Number(weights.none) || 0;
+  const key = `P${m[1]}`;
+  return Number(weights[key]) || 0;
+};
+
+const isP1Task = (rawText) => {
+  const m = String(rawText || "").trimStart().match(TASK_PRIO_PREFIX_RE);
+  return Boolean(m && Number(m[1]) === 1);
+};
+
+const roundPts = (val) => Math.max(0, Math.round((Number(val) || 0) * 1e6) / 1e6);
+const addPts = (cur, delta) => roundPts((Number(cur) || 0) + (Number(delta) || 0));
+const floorPts2 = (val) => Math.max(0, Math.floor((Number(val) || 0) * 100 + 1e-9) / 100);
+const formatPts = (val) => String(floorPts2(val));
+const formatRingValue = (val) => {
+  const n = Number(val) || 0;
+  if (n < 0.005) return null;
+  if (n < 0.1) return "<0.1";
+  if (n >= 10) return String(Math.floor(n + 1e-9));
+  const floored = Math.floor(n * 10 + 1e-9) / 10;
+  return Number.isInteger(floored) ? String(floored) : floored.toFixed(1);
+};
+
+const ptsForLevel = (lv) => {
+  if (lv <= 1) return 0;
+  if (lv <= 25) return 0.25 * (lv - 1) * (lv - 1) + 2.25 * (lv - 1);
+  if (lv <= 75) return 198 + (lv - 25) * 20;
+  return 1198 + 20 * (lv - 75) + 2 * (lv - 75) * (lv - 75);
+};
+
+const computeLevelInfo = (totalPts) => {
+  const prog = LIFEOS_SCHEMA.progression;
+  const maxLv = prog.maxLevel || 100;
+  const safePts = floorPts2(totalPts);
+  let lv;
+  if (safePts < 198) lv = Math.floor(Math.sqrt(safePts * 4 + 20.25) - 3.5 + 1e-9);
+  else if (safePts < 1198) lv = 25 + Math.floor((safePts - 198) / 20 + 1e-9);
+  else lv = Math.min(maxLv, 70 + Math.floor(Math.sqrt((safePts - 1198) / 2 + 25) + 1e-9));
+  lv = Math.max(1, Math.min(maxLv, lv));
+  while (lv < maxLv && safePts >= ptsForLevel(lv + 1)) lv++;
+  while (lv > 1 && safePts < ptsForLevel(lv)) lv--;
+  const prevLevelPts = Math.round(ptsForLevel(lv) * 100) / 100;
+  const nextLevelPts = lv >= maxLv ? null : Math.round(ptsForLevel(lv + 1) * 100) / 100;
+  const lvProgress =
+    lv >= maxLv
+      ? 1
+      : Math.min(1, Math.max(0, (safePts - prevLevelPts) / Math.max(0.01, nextLevelPts - prevLevelPts)));
+  const tiers = Array.isArray(prog.tiers) ? prog.tiers : [];
+  const tier =
+    tiers.find((t) => lv >= t.minLv && lv <= t.maxLv) ||
+    tiers[0] || { id: "base", minLv: 1, maxLv: 24, label: "I · Base" };
+  return { lv, maxLevel: maxLv, nextLevelPts, prevLevelPts, lvProgress, tier };
+};
+
+const createEmptyDaySpheres28 = () =>
+  Array.from({ length: 28 }, () => ({
+    tech: 0,
+    career: 0,
+    study: 0,
+    health: 0,
+    hobby: 0,
+    life: 0,
+    other: 0
+  }));
+
+/* Two-stage daily task sphere resolution: Stage 1 #tag -> Stage 2 [[01_Areas/...]] / project link */
+const resolveDailyTaskSphere = (rawText, projLookup) => {
+  const src = String(rawText || "");
+  const tagRe = /(?:^|\s)#([\p{L}0-9_-]+)(?=$|\s|[.,;:!?)])/giu;
+  let tm;
+  while ((tm = tagRe.exec(src)) !== null) {
+    const tagSlug = LIFEOS_SPHERE_ALIAS_MAP.get(String(tm[1] || "").toLowerCase());
+    if (tagSlug) return tagSlug;
+  }
+  const linkRe = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
+  let lm;
+  while ((lm = linkRe.exec(src)) !== null) {
+    const rawTarget = String(lm[1] || "").trim().toLowerCase().replace(/\.md$/, "");
+    const tail = rawTarget.split("/").pop() || rawTarget;
+    if (rawTarget.startsWith("01_areas/")) {
+      const areaSlug = LIFEOS_SPHERE_ALIAS_MAP.get(tail);
+      if (areaSlug) return areaSlug;
+    }
+    if (LIFEOS_SPHERE_ALIAS_MAP.has(rawTarget)) return LIFEOS_SPHERE_ALIAS_MAP.get(rawTarget);
+    if (LIFEOS_SPHERE_ALIAS_MAP.has(tail)) return LIFEOS_SPHERE_ALIAS_MAP.get(tail);
+    if (projLookup && projLookup.has(rawTarget)) return projLookup.get(rawTarget);
+    if (projLookup && projLookup.has(tail)) return projLookup.get(tail);
+  }
+  return "";
+};
+
+const sanitizeNoteTitle = (raw) =>
+  String(raw || "")
+    .trim()
+    .replace(/[\\/:*?"<>|#^\[\]]/g, "-")
+    .replace(/\.{2,}/g, ".")
+    .replace(/\s+/g, " ")
+    .replace(/^\.+|\.+$/g, "")
+    .trim();
+
+const createFenceTracker = () => {
+  let inFence = false;
+  let fenceChar = "";
+  let fenceLen = 0;
+  return {
+    reset: () => {
+      inFence = false;
+      fenceChar = "";
+      fenceLen = 0;
+    },
+    isInFence: () => inFence,
+    check: (line) => {
+      const m = String(line || "").match(/^\s*(`{3,}|~{3,})/);
+      if (!m) return false;
+      const marker = m[1];
+      if (!inFence) {
+        inFence = true;
+        fenceChar = marker[0];
+        fenceLen = marker.length;
+        return true;
+      }
+      if (marker[0] === fenceChar && marker.length >= fenceLen && line.trim().length === marker.length) {
+        inFence = false;
+        fenceChar = "";
+        fenceLen = 0;
+        return true;
+      }
+      return false;
+    }
+  };
+};
+
+let refreshDataviewTimer = null;
+const refreshDataviewSoft = (delayMs = 180) => {
+  if (refreshDataviewTimer !== null) {
+    clearTimeout(refreshDataviewTimer);
+  }
+  refreshDataviewTimer = setTimeout(() => {
+    refreshDataviewTimer = null;
+    try {
+      app.commands.executeCommandById("dataview:dataview-force-refresh-views");
+    } catch {}
+  }, delayMs);
+};
+
+const ensureFolder = async (folderPath) => {
+  let folder = app.vault.getAbstractFileByPath(folderPath);
+  if (!folder) {
+    await app.vault.createFolder(folderPath);
+    folder = app.vault.getAbstractFileByPath(folderPath);
+  }
+  if (!folder || !("children" in folder)) {
+    throw new Error(`Failed to open folder ${folderPath}.`);
+  }
+  return folder;
+};
+
+const findDuplicateInFolder = (folder, folderPath, safeTitle) => {
+  const targetPath = `${folderPath}/${safeTitle}.md`;
+  const targetLower = `${safeTitle}.md`.toLowerCase();
+  return (
+    app.vault.getAbstractFileByPath(targetPath) ||
+    folder.children.find((f) => String(f.name || "").toLowerCase() === targetLower) ||
+    null
+  );
+};
+
+const buildFallbackDailyContent = (isoDate) => {
+  let capWeekday = "";
+  if (typeof window.moment === "function") {
+    const wd = window.moment(isoDate, "YYYY-MM-DD", true).locale("en").format("dddd, D MMMM");
+    capWeekday = wd ? wd.charAt(0).toUpperCase() + wd.slice(1) : "";
+  }
+  const headingLine = `# ${capWeekday || isoDate}`;
+  return [
+    "---",
+    "type: daily",
+    `date: ${isoDate}`,
+    "cssclasses: [note-daily]",
+    "---",
+    "",
+    headingLine,
+    "",
+    "## Tasks",
+    "",
+    "### Extra",
+    "",
+    "## Notes",
+    ""
+  ].join("\n");
+};
+
+const ensureTodayDailySingleOwner = async (todayIso) => {
+  const dailyFolderPath = "04_Daily";
+  await ensureFolder(dailyFolderPath);
+  const dailyPath = `${dailyFolderPath}/${todayIso}.md`;
+  let dailyFile = app.vault.getAbstractFileByPath(dailyPath);
+  let createdDaily = false;
+
+  if (!dailyFile) {
+    const prevLeaf =
+      typeof app.workspace.getMostRecentLeaf === "function"
+        ? app.workspace.getMostRecentLeaf()
+        : app.workspace.activeLeaf;
+    const tempLeaf = app.workspace.getLeaf("tab");
+    try {
+      app.workspace.setActiveLeaf(tempLeaf, { focus: false });
+      app.commands.executeCommandById("daily-notes");
+      const deadline = Date.now() + 2200;
+      while (Date.now() < deadline) {
+        const candidate = app.vault.getAbstractFileByPath(dailyPath);
+        if (candidate && !("children" in candidate)) {
+          const body =
+            typeof app.vault.read === "function"
+              ? await app.vault.read(candidate)
+              : await app.vault.cachedRead(candidate);
+          if (isDailyNoteBodyReady(body)) {
+            dailyFile = candidate;
+            createdDaily = true;
+            break;
+          }
+        }
+        await new Promise((r) => setTimeout(r, 80));
+      }
+      if (!dailyFile) {
+        const candidate = app.vault.getAbstractFileByPath(dailyPath);
+        if (candidate && !("children" in candidate)) {
+          dailyFile = candidate;
+          createdDaily = true;
+        }
+      }
+    } catch (err) {
+      console.warn("LifeOS Daily Notes trigger warning:", err);
+    } finally {
+      try {
+        tempLeaf.detach();
+      } catch {}
+      if (prevLeaf && prevLeaf.view) {
+        try {
+          app.workspace.setActiveLeaf(prevLeaf, { focus: false });
+        } catch {}
+      }
+    }
+  }
+
+  if (!dailyFile) {
+    dailyFile = await app.vault.create(dailyPath, buildFallbackDailyContent(todayIso));
+    createdDaily = true;
+  } else if (!("children" in dailyFile)) {
+    const currentBody =
+      typeof app.vault.read === "function"
+        ? await app.vault.read(dailyFile)
+        : await app.vault.cachedRead(dailyFile);
+    const isUnreadyBody = (body) => {
+      const text = String(body || "");
+      return !text.trim() || text.includes("<%");
+    };
+    if (isUnreadyBody(currentBody)) {
+      await app.vault.process(dailyFile, (content) =>
+        isUnreadyBody(content) ? buildFallbackDailyContent(todayIso) : content
+      );
+    }
+  }
+
+  if (!dailyFile || "children" in dailyFile) {
+    throw new Error(`Failed to open daily note ${dailyPath}.`);
+  }
+  return { dailyFile, createdDaily };
+};
+
+const appendTaskToDailyContent = (content, taskLine, preferredSection = "Tasks") => {
+  const eol = content.includes("\r\n") ? "\r\n" : "\n";
+  const lines = content.split(/\r?\n/);
+  const fence = createFenceTracker();
+
+  const findHeading = (name) => {
+    fence.reset();
+    const re = new RegExp(`^#{2,3}\\s+${name}\\s*$`, "i");
+    for (let i = 0; i < lines.length; i++) {
+      if (fence.check(lines[i])) continue;
+      if (!fence.isInFence() && re.test(lines[i])) return i;
+    }
+    return -1;
+  };
+
+  let targetIdx = findHeading(preferredSection);
+  if (targetIdx === -1 && preferredSection !== "Tasks") {
+    targetIdx = findHeading("Tasks");
+  }
+  if (targetIdx === -1 && preferredSection !== "Inbox") {
+    targetIdx = findHeading("Inbox");
+  }
+
+  if (targetIdx === -1) {
+    if (!content.trim()) {
+      return `## ${preferredSection}${eol}${taskLine}${eol}`;
+    }
+    const base = content.replace(/(?:\r?\n)+$/, "");
+    return `${base}${eol}${eol}## ${preferredSection}${eol}${taskLine}${eol}`;
+  }
+
+  fence.reset();
+  let nextHeadingIdx = lines.length;
+  for (let i = targetIdx + 1; i < lines.length; i++) {
+    if (fence.check(lines[i])) continue;
+    if (!fence.isInFence() && /^#{1,6}\s/.test(lines[i])) {
+      nextHeadingIdx = i;
+      break;
+    }
+  }
+
+  let insertIdx = nextHeadingIdx;
+  while (insertIdx > targetIdx + 1 && lines[insertIdx - 1].trim() === "") {
+    insertIdx--;
+  }
+
+  lines.splice(insertIdx, 0, taskLine);
+  return lines.join(eol);
+};
+
+const detectDailyTaskSection = (content, lineIdx) => {
+  const lines = String(content || "").split(/\r?\n/);
+  const limit = Number.isInteger(lineIdx)
+    ? Math.max(0, Math.min(lineIdx, lines.length - 1))
+    : lines.length - 1;
+  const fence = createFenceTracker();
+  let currentSection = "Tasks";
+  for (let i = 0; i <= limit; i++) {
+    if (fence.check(lines[i])) continue;
+    if (fence.isInFence()) continue;
+    const m = lines[i].match(/^#{1,6}\s+(.+?)\s*$/);
+    if (m) {
+      currentSection = /^extra$/i.test(m[1]) ? "Extra" : "Tasks";
+    }
+  }
+  return currentSection;
+};
+
+const moveTaskBetweenDailySections = async (tfile, lineIdx, targetSection) => {
+  const file = typeof tfile === "string" ? app.vault.getAbstractFileByPath(tfile) : tfile;
+  if (!file || "children" in file) {
+    throw new Error("Daily note file not found.");
+  }
+  const normalizedTarget = /^extra$/i.test(String(targetSection || "")) ? "Extra" : "Tasks";
+  let moved = false;
+  await app.vault.process(file, (content) => {
+    const eol = content.includes("\r\n") ? "\r\n" : "\n";
+    const lines = content.split(/\r?\n/);
+    if (!Number.isInteger(lineIdx) || lineIdx < 0 || lineIdx >= lines.length) return content;
+    const taskLine = lines[lineIdx];
+    if (!/^\s*[-*+]\s+\[.\]\s+/.test(taskLine)) return content;
+    if (detectDailyTaskSection(content, lineIdx) === normalizedTarget) return content;
+
+    lines.splice(lineIdx, 1);
+    const bodyWithoutLine = lines.join(eol);
+    if (normalizedTarget === "Extra") {
+      const fence = createFenceTracker();
+      let hasExtra = false;
+      let tasksIdx = -1;
+      for (let i = 0; i < lines.length; i++) {
+        if (fence.check(lines[i])) continue;
+        if (fence.isInFence()) continue;
+        if (/^#{2,3}\s+Extra\s*$/i.test(lines[i])) {
+          hasExtra = true;
+          break;
+        }
+        if (tasksIdx === -1 && /^##\s+Tasks\s*$/i.test(lines[i])) {
+          tasksIdx = i;
+        }
+      }
+      if (!hasExtra && tasksIdx !== -1) {
+        fence.reset();
+        let nextH2Idx = lines.length;
+        for (let i = tasksIdx + 1; i < lines.length; i++) {
+          if (fence.check(lines[i])) continue;
+          if (!fence.isInFence() && /^#{1,2}\s/.test(lines[i])) {
+            nextH2Idx = i;
+            break;
+          }
+        }
+        let insertIdx = nextH2Idx;
+        while (insertIdx > tasksIdx + 1 && lines[insertIdx - 1].trim() === "") {
+          insertIdx--;
+        }
+        lines.splice(insertIdx, 0, "", "### Extra", taskLine);
+        moved = true;
+        return lines.join(eol);
+      }
+    }
+    moved = true;
+    return appendTaskToDailyContent(bodyWithoutLine, taskLine, normalizedTarget);
+  });
+  return moved;
+};
+
+const appendTaskToProjectContent = (content, taskLine) => {
+  const eol = content.includes("\r\n") ? "\r\n" : "\n";
+  const lines = content.split(/\r?\n/);
+
+  let fmEndIdx = -1;
+  if (lines[0] === "---") {
+    for (let i = 1; i < lines.length; i++) {
+      if (lines[i] === "---" || lines[i] === "...") {
+        fmEndIdx = i;
+        break;
+      }
+    }
+  }
+
+  const fence = createFenceTracker();
+  let tasksHeadingIdx = -1;
+  let relatedHeadingIdx = -1;
+  let lastTaskIdx = -1;
+
+  for (let i = fmEndIdx + 1; i < lines.length; i++) {
+    if (fence.check(lines[i])) continue;
+    if (fence.isInFence()) continue;
+    if (tasksHeadingIdx === -1 && /^##\s+Tasks\s*$/i.test(lines[i])) {
+      tasksHeadingIdx = i;
+    }
+    if (relatedHeadingIdx === -1 && /^##\s+Related Notes\s*$/i.test(lines[i])) {
+      relatedHeadingIdx = i;
+    }
+    if (/^\s*[-*+]\s+\[.\]\s+/.test(lines[i])) {
+      lastTaskIdx = i;
+    }
+  }
+
+  if (tasksHeadingIdx !== -1) {
+    fence.reset();
+    let nextHeadingIdx = lines.length;
+    for (let i = tasksHeadingIdx + 1; i < lines.length; i++) {
+      if (fence.check(lines[i])) continue;
+      if (!fence.isInFence() && /^#{1,2}\s/.test(lines[i])) {
+        nextHeadingIdx = i;
+        break;
+      }
+    }
+    let insertIdx = nextHeadingIdx;
+    while (insertIdx > tasksHeadingIdx + 1 && lines[insertIdx - 1].trim() === "") {
+      insertIdx--;
+    }
+    lines.splice(insertIdx, 0, taskLine);
+    return lines.join(eol);
+  }
+
+  if (lastTaskIdx !== -1) {
+    lines.splice(lastTaskIdx + 1, 0, taskLine);
+    return lines.join(eol);
+  }
+
+  if (relatedHeadingIdx !== -1) {
+    lines.splice(relatedHeadingIdx, 0, "## Tasks", "", taskLine, "");
+    return lines.join(eol);
+  }
+
+  const base = content.replace(/(?:\r?\n)+$/, "");
+  return `${base}${eol}${eol}## Tasks${eol}${eol}${taskLine}${eol}`;
+};
+
+const syncProjectTaskCount = async (tfile) => {
+  const tcSettings = app.plugins?.getPlugin("task-count")?.settings || {};
+  const totalKey = tcSettings.allTasksCount || "tasks_total";
+  const doneKey = tcSettings.completedTasksCount || "tasks_done";
+  const uncompletedKey = tcSettings.uncompletedTasksCount || "tasks_uncompleted";
+  const doneStatuses = Array.isArray(tcSettings.completedTasksStatuses)
+    ? tcSettings.completedTasksStatuses
+    : ["x"];
+  const openStatuses = Array.isArray(tcSettings.uncompletedTasksStatuses)
+    ? tcSettings.uncompletedTasksStatuses
+    : [" "];
+
+  const raw = await app.vault.read(tfile);
+  const lines = raw.split(/\r?\n/);
+  let startIdx = 0;
+  if (lines[0] === "---") {
+    for (let i = 1; i < lines.length; i++) {
+      if (lines[i] === "---" || lines[i] === "...") {
+        startIdx = i + 1;
+        break;
+      }
+    }
+  }
+
+  const fence = createFenceTracker();
+  let done = 0;
+  let open = 0;
+
+  for (let i = startIdx; i < lines.length; i++) {
+    const line = lines[i];
+    if (fence.check(line) || fence.isInFence()) continue;
+    const tm = line.match(/^\s*[-*+]\s+\[(.)\]\s+/);
+    if (!tm) continue;
+    const st = tm[1];
+    if (doneStatuses.includes(st)) done++;
+    else if (openStatuses.includes(st)) open++;
+  }
+
+  const total = done + open;
+  await app.fileManager.processFrontMatter(tfile, (fm) => {
+    fm[doneKey] = done;
+    fm[totalKey] = total;
+    fm[uncompletedKey] = open;
+  });
+};
+
+const LIFEOS_UTILS = {
+  formatLocalIso: formatLocalIsoDate,
+  getShiftedIso: getShiftedIsoDate,
+  parseIsoDate,
+  extractScheduledDate,
+  extractDueDate,
+  getPriorityRank,
+  isFlowTask,
+  getTaskWeight,
+  isP1Task,
+  roundPts,
+  addPts,
+  computeLevelInfo,
+  formatRingValue,
+  formatPts,
+  resolveSphere: resolveSphereFromAreaAndClasses,
+  resolveDailyTaskSphere,
+  createEmptyDaySpheres28,
+  detectDailyTaskSection,
+  safeTitle: sanitizeNoteTitle
+};
+
+const LIFEOS_OPS = {
+  refreshDataviewSoft,
+  buildFallbackDailyContent,
+  isDailyNoteBodyReady,
+  ensureTodayDailySingleOwner,
+  appendTaskToDailyContent,
+  moveTaskBetweenDailySections,
+  appendTaskToProjectContent,
+  syncProjectTaskCount,
+  findDuplicateInFolder
+};
+
+window.__lifeos = {
+  schema: LIFEOS_SCHEMA,
+  utils: LIFEOS_UTILS,
+  ops: LIFEOS_OPS,
+  modals: null,
+  rhythm: null
+};
+
 /* ==========================================================================
    LifeOS Unified Modal Service (window.__lifeosModals)
    ========================================================================== */
 (() => {
   const CAL_MONTHS = [
-    "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
-    "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
   ];
-  const CAL_WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+  const CAL_WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
   const ObsidianScope = (() => {
     try {
@@ -198,15 +875,6 @@ const getShiftedIsoDate = (offsetDays = 0) => {
     return svg;
   };
 
-  const sanitizeNoteTitle = (raw) =>
-    String(raw || "")
-      .trim()
-      .replace(/[\\/:*?"<>|#^\[\]]/g, "-")
-      .replace(/\.{2,}/g, ".")
-      .replace(/\s+/g, " ")
-      .replace(/^\.+|\.+$/g, "")
-      .trim();
-
   const escapeYamlString = (str) =>
     String(str || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 
@@ -220,169 +888,14 @@ const getShiftedIsoDate = (offsetDays = 0) => {
     );
   };
 
-  const ensureFolder = async (folderPath) => {
-    let folder = app.vault.getAbstractFileByPath(folderPath);
-    if (!folder) {
-      await app.vault.createFolder(folderPath);
-      folder = app.vault.getAbstractFileByPath(folderPath);
-    }
-    if (!folder || !("children" in folder)) {
-      throw new Error(`Не удалось открыть папку ${folderPath}.`);
-    }
-    return folder;
-  };
-
-  const findDuplicateInFolder = (folder, folderPath, safeTitle) => {
-    const targetPath = `${folderPath}/${safeTitle}.md`;
-    const targetLower = `${safeTitle}.md`.toLowerCase();
-    return (
-      app.vault.getAbstractFileByPath(targetPath) ||
-      folder.children.find((f) => String(f.name || "").toLowerCase() === targetLower) ||
-      null
-    );
-  };
-
   const invalidateRhythmAndRefresh = (delayMs = 160) => {
     window.__lifeosRhythmCache = null;
     window.__lifeosRhythm?.invalidate?.();
-    setTimeout(() => {
-      try {
-        app.commands.executeCommandById("dataview:dataview-force-refresh-views");
-      } catch {}
-    }, delayMs);
+    refreshDataviewSoft(delayMs);
   };
 
-  const buildFallbackDailyContent = (isoDate) => {
-    const parts = parseIsoDateParts(isoDate);
-    const baseDate = parts
-      ? new Date(parts.year, parts.month, parts.day, 12, 0, 0, 0)
-      : (() => {
-          const d = new Date();
-          d.setHours(12, 0, 0, 0);
-          return d;
-        })();
-    const prevDate = new Date(baseDate);
-    prevDate.setDate(prevDate.getDate() - 1);
-    const nextDate = new Date(baseDate);
-    nextDate.setDate(nextDate.getDate() + 1);
-    const prev = formatLocalIsoDate(prevDate);
-    const next = formatLocalIsoDate(nextDate);
-    let capWeekday = "";
-    if (typeof window.moment === "function") {
-      const wd = window.moment(isoDate, "YYYY-MM-DD", true).locale("ru").format("dddd, D MMMM");
-      capWeekday = wd ? wd.charAt(0).toUpperCase() + wd.slice(1) : "";
-    }
-    const headingLine = `# ${capWeekday || isoDate}`;
-    const navLine = `[[04_Daily/${prev}|← Вчера]] [[00_Home|Главная]] [[04_Daily/${next}|Завтра →]]`;
-    return [
-      "---",
-      "type: daily",
-      `date: ${isoDate}`,
-      "cssclasses: [note-daily]",
-      "---",
-      "",
-      headingLine,
-      navLine,
-      "",
-      "## Фокус дня",
-      "",
-      "## Задачи",
-      "",
-      "## Заметки дня",
-      "",
-      "## Итог вечера",
-      "- **Главное за день:** ",
-      "- **На завтра:** ",
-      ""
-    ].join("\n");
-  };
-
-  const ensureTodayDailyNoteSingleOwner = async (todayIso) => {
-    const dailyFolderPath = "04_Daily";
-    await ensureFolder(dailyFolderPath);
-    const dailyPath = `${dailyFolderPath}/${todayIso}.md`;
-    let dailyFile = app.vault.getAbstractFileByPath(dailyPath);
-    let createdDaily = false;
-
-    if (!dailyFile) {
-      const prevLeaf =
-        typeof app.workspace.getMostRecentLeaf === "function"
-          ? app.workspace.getMostRecentLeaf()
-          : app.workspace.activeLeaf;
-      const tempLeaf = app.workspace.getLeaf("tab");
-      try {
-        app.workspace.setActiveLeaf(tempLeaf, { focus: false });
-        app.commands.executeCommandById("daily-notes");
-        const deadline = Date.now() + 2200;
-        while (Date.now() < deadline) {
-          const candidate = app.vault.getAbstractFileByPath(dailyPath);
-          if (candidate && !("children" in candidate)) {
-            const body = await app.vault.cachedRead(candidate);
-            if (!body.includes("<%")) {
-              dailyFile = candidate;
-              createdDaily = true;
-              break;
-            }
-          }
-          await new Promise((r) => setTimeout(r, 80));
-        }
-        if (!dailyFile) {
-          const candidate = app.vault.getAbstractFileByPath(dailyPath);
-          if (candidate && !("children" in candidate)) {
-            dailyFile = candidate;
-            createdDaily = true;
-          }
-        }
-      } catch (err) {
-        console.warn("LifeOS Daily Notes trigger warning:", err);
-      } finally {
-        try {
-          tempLeaf.detach();
-        } catch {}
-        if (prevLeaf && prevLeaf.view) {
-          try {
-            app.workspace.setActiveLeaf(prevLeaf, { focus: false });
-          } catch {}
-        }
-      }
-    }
-
-    if (!dailyFile) {
-      dailyFile = await app.vault.create(dailyPath, buildFallbackDailyContent(todayIso));
-      createdDaily = true;
-    }
-
-    if (!dailyFile || "children" in dailyFile) {
-      throw new Error(`Не удалось открыть ежедневную заметку ${dailyPath}.`);
-    }
-    return { dailyFile, createdDaily };
-  };
-
-  const resolveFrontmatterSphereSlug = (fm) => {
-    const classes = Array.isArray(fm?.cssclasses)
-      ? fm.cssclasses
-      : typeof fm?.cssclasses === "string"
-        ? [fm.cssclasses]
-        : [];
-    for (const c of classes) {
-      const m = String(c || "").match(/^sphere-(tech|career|study|health|hobby|life)$/i);
-      if (m) return m[1].toLowerCase();
-    }
-    const areaRaw = String(fm?.area || "").toLowerCase();
-    for (const s of LIFEOS_SCHEMA.spheres) {
-      if (areaRaw.includes(s.slug)) return s.slug;
-    }
-    return "";
-  };
-
-  const getPriorityRank = (prio) => {
-    const p = String(prio || "").toLowerCase();
-    if (p === "критичный" || p === "1-critical") return 1;
-    if (p === "высокий" || p === "2-high") return 2;
-    if (p === "средний" || p === "3-medium") return 3;
-    if (p === "низкий" || p === "4-low") return 4;
-    return 9;
-  };
+  const resolveFrontmatterSphereSlug = (fm) =>
+    resolveSphereFromAreaAndClasses(fm?.area, fm?.cssclasses);
 
   const getActiveProjectFiles = () => {
     const files = app.vault.getMarkdownFiles().filter((f) => f.path.startsWith("02_Projects/"));
@@ -399,232 +912,8 @@ const getShiftedIsoDate = (offsetDays = 0) => {
         slug: resolveFrontmatterSphereSlug(fm)
       });
     }
-    projects.sort((a, b) => a.priorityRank - b.priorityRank || a.label.localeCompare(b.label, "ru"));
+    projects.sort((a, b) => a.priorityRank - b.priorityRank || a.label.localeCompare(b.label, "en"));
     return projects;
-  };
-
-  const appendTaskToDailyContent = (content, taskLine) => {
-    const eol = content.includes("\r\n") ? "\r\n" : "\n";
-    const lines = content.split(/\r?\n/);
-
-    let inFence = false;
-    let fenceChar = "";
-    let fenceLen = 0;
-    const checkFence = (line) => {
-      const m = line.match(/^\s*(`{3,}|~{3,})/);
-      if (!m) return false;
-      const marker = m[1];
-      if (!inFence) {
-        inFence = true;
-        fenceChar = marker[0];
-        fenceLen = marker.length;
-        return true;
-      }
-      if (marker[0] === fenceChar && marker.length >= fenceLen && line.trim().length === marker.length) {
-        inFence = false;
-        fenceChar = "";
-        fenceLen = 0;
-        return true;
-      }
-      return false;
-    };
-
-    const findHeading = (name) => {
-      inFence = false;
-      fenceChar = "";
-      fenceLen = 0;
-      const re = new RegExp(`^##\\s+${name}\\s*$`, "i");
-      for (let i = 0; i < lines.length; i++) {
-        if (checkFence(lines[i])) continue;
-        if (!inFence && re.test(lines[i])) return i;
-      }
-      return -1;
-    };
-
-    let targetIdx = findHeading("Задачи");
-    if (targetIdx === -1) {
-      targetIdx = findHeading("Inbox");
-    }
-
-    if (targetIdx === -1) {
-      if (!content.trim()) {
-        return `## Задачи${eol}${taskLine}${eol}`;
-      }
-      const base = content.replace(/(?:\r?\n)+$/, "");
-      return `${base}${eol}${eol}## Задачи${eol}${taskLine}${eol}`;
-    }
-
-    inFence = false;
-    fenceChar = "";
-    fenceLen = 0;
-    let nextHeadingIdx = lines.length;
-    for (let i = targetIdx + 1; i < lines.length; i++) {
-      if (checkFence(lines[i])) continue;
-      if (!inFence && /^#{1,6}\s/.test(lines[i])) {
-        nextHeadingIdx = i;
-        break;
-      }
-    }
-
-    let insertIdx = nextHeadingIdx;
-    while (insertIdx > targetIdx + 1 && lines[insertIdx - 1].trim() === "") {
-      insertIdx--;
-    }
-
-    lines.splice(insertIdx, 0, taskLine);
-    return lines.join(eol);
-  };
-
-  const appendTaskToProjectContent = (content, taskLine) => {
-    const eol = content.includes("\r\n") ? "\r\n" : "\n";
-    const lines = content.split(/\r?\n/);
-
-    let fmEndIdx = -1;
-    if (lines[0] === "---") {
-      for (let i = 1; i < lines.length; i++) {
-        if (lines[i] === "---" || lines[i] === "...") {
-          fmEndIdx = i;
-          break;
-        }
-      }
-    }
-
-    let inFence = false;
-    let fenceChar = "";
-    let fenceLen = 0;
-    const checkFence = (line) => {
-      const m = line.match(/^\s*(`{3,}|~{3,})/);
-      if (!m) return false;
-      const marker = m[1];
-      if (!inFence) {
-        inFence = true;
-        fenceChar = marker[0];
-        fenceLen = marker.length;
-        return true;
-      }
-      if (marker[0] === fenceChar && marker.length >= fenceLen && line.trim().length === marker.length) {
-        inFence = false;
-        fenceChar = "";
-        fenceLen = 0;
-        return true;
-      }
-      return false;
-    };
-
-    let tasksHeadingIdx = -1;
-    let relatedHeadingIdx = -1;
-    let lastTaskIdx = -1;
-
-    for (let i = fmEndIdx + 1; i < lines.length; i++) {
-      if (checkFence(lines[i])) continue;
-      if (inFence) continue;
-      if (tasksHeadingIdx === -1 && /^##\s+Задачи\s*$/i.test(lines[i])) {
-        tasksHeadingIdx = i;
-      }
-      if (relatedHeadingIdx === -1 && /^##\s+Связанные заметки\s*$/i.test(lines[i])) {
-        relatedHeadingIdx = i;
-      }
-      if (/^\s*[-*+]\s+\[.\]\s+/.test(lines[i])) {
-        lastTaskIdx = i;
-      }
-    }
-
-    if (tasksHeadingIdx !== -1) {
-      inFence = false;
-      fenceChar = "";
-      fenceLen = 0;
-      let nextHeadingIdx = lines.length;
-      for (let i = tasksHeadingIdx + 1; i < lines.length; i++) {
-        if (checkFence(lines[i])) continue;
-        if (!inFence && /^#{1,2}\s/.test(lines[i])) {
-          nextHeadingIdx = i;
-          break;
-        }
-      }
-      let insertIdx = nextHeadingIdx;
-      while (insertIdx > tasksHeadingIdx + 1 && lines[insertIdx - 1].trim() === "") {
-        insertIdx--;
-      }
-      lines.splice(insertIdx, 0, taskLine);
-      return lines.join(eol);
-    }
-
-    if (lastTaskIdx !== -1) {
-      lines.splice(lastTaskIdx + 1, 0, taskLine);
-      return lines.join(eol);
-    }
-
-    if (relatedHeadingIdx !== -1) {
-      lines.splice(relatedHeadingIdx, 0, "## Задачи", "", taskLine, "");
-      return lines.join(eol);
-    }
-
-    const base = content.replace(/(?:\r?\n)+$/, "");
-    return `${base}${eol}${eol}## Задачи${eol}${eol}${taskLine}${eol}`;
-  };
-
-  const syncProjectTaskCount = async (tfile) => {
-    const tcSettings = app.plugins?.getPlugin("task-count")?.settings || {};
-    const totalKey = tcSettings.allTasksCount || "tasks_total";
-    const doneKey = tcSettings.completedTasksCount || "tasks_done";
-    const uncompletedKey = tcSettings.uncompletedTasksCount || "tasks_uncompleted";
-    const doneStatuses = Array.isArray(tcSettings.completedTasksStatuses)
-      ? tcSettings.completedTasksStatuses
-      : ["x"];
-    const openStatuses = Array.isArray(tcSettings.uncompletedTasksStatuses)
-      ? tcSettings.uncompletedTasksStatuses
-      : [" "];
-
-    const raw = await app.vault.read(tfile);
-    const lines = raw.split(/\r?\n/);
-    let startIdx = 0;
-    if (lines[0] === "---") {
-      for (let i = 1; i < lines.length; i++) {
-        if (lines[i] === "---" || lines[i] === "...") {
-          startIdx = i + 1;
-          break;
-        }
-      }
-    }
-
-    let inFence = false;
-    let fenceChar = "";
-    let fenceLen = 0;
-    let done = 0;
-    let open = 0;
-
-    for (let i = startIdx; i < lines.length; i++) {
-      const line = lines[i];
-      const fm = line.match(/^\s*(`{3,}|~{3,})/);
-      if (fm) {
-        const marker = fm[1];
-        if (!inFence) {
-          inFence = true;
-          fenceChar = marker[0];
-          fenceLen = marker.length;
-          continue;
-        }
-        if (marker[0] === fenceChar && marker.length >= fenceLen && line.trim().length === marker.length) {
-          inFence = false;
-          fenceChar = "";
-          fenceLen = 0;
-          continue;
-        }
-      }
-      if (inFence) continue;
-      const tm = line.match(/^\s*[-*+]\s+\[(.)\]\s+/);
-      if (!tm) continue;
-      const st = tm[1];
-      if (doneStatuses.includes(st)) done++;
-      else if (openStatuses.includes(st)) open++;
-    }
-
-    const total = done + open;
-    await app.fileManager.processFrontMatter(tfile, (fm) => {
-      fm[doneKey] = done;
-      fm[totalKey] = total;
-      fm[uncompletedKey] = open;
-    });
   };
 
   const getModalFocusables = (container) =>
@@ -744,7 +1033,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
     clearBtn.type = "button";
     clearBtn.className = "lifeos-date-clear";
     clearBtn.textContent = "×";
-    clearBtn.setAttribute("aria-label", "Очистить дату");
+    clearBtn.setAttribute("aria-label", "Clear date");
 
     control.appendChild(triggerBtn);
     control.appendChild(clearBtn);
@@ -764,7 +1053,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
         control.classList.add("has-value");
         clearBtn.hidden = false;
       } else {
-        valueSpan.textContent = "Выбрать дату";
+        valueSpan.textContent = "Select date";
         valueSpan.classList.add("is-placeholder");
         control.classList.remove("has-value");
         clearBtn.hidden = true;
@@ -805,7 +1094,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
       prevBtn.type = "button";
       prevBtn.className = "lifeos-cal-nav";
       prevBtn.textContent = "‹";
-      prevBtn.setAttribute("aria-label", "Предыдущий месяц");
+      prevBtn.setAttribute("aria-label", "Previous month");
 
       const titleWrap = document.createElement("div");
       titleWrap.className = "lifeos-cal-title";
@@ -825,7 +1114,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
       nextBtn.type = "button";
       nextBtn.className = "lifeos-cal-nav";
       nextBtn.textContent = "›";
-      nextBtn.setAttribute("aria-label", "Следующий месяц");
+      nextBtn.setAttribute("aria-label", "Next month");
 
       header.appendChild(prevBtn);
       header.appendChild(titleWrap);
@@ -864,11 +1153,11 @@ const getShiftedIsoDate = (offsetDays = 0) => {
         footer.appendChild(btn);
       };
 
-      addQuickBtn("Сегодня", "lifeos-cal-quick", () => {
+      addQuickBtn("Today", "lifeos-cal-quick", () => {
         selectDate(getShiftedIsoDate(0));
         closePopover({ restoreFocus: true });
       });
-      addQuickBtn("Очистить", "lifeos-cal-quick lifeos-cal-quick--muted", () => {
+      addQuickBtn("Clear", "lifeos-cal-quick lifeos-cal-quick--muted", () => {
         selectDate("");
         closePopover({ restoreFocus: true });
       });
@@ -1184,6 +1473,9 @@ const getShiftedIsoDate = (offsetDays = 0) => {
     if (typeof activeModalClose === "function") {
       activeModalClose({ restoreFocus: false });
     }
+    try {
+      window.__lifeosClosePrioPopover?.();
+    } catch {}
     const focusReturnTarget =
       invoker instanceof HTMLElement
         ? invoker
@@ -1215,7 +1507,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
     closeBtn.type = "button";
     closeBtn.className = "lifeos-modal-close";
     closeBtn.textContent = "×";
-    closeBtn.setAttribute("aria-label", "Закрыть");
+    closeBtn.setAttribute("aria-label", "Close");
     header.appendChild(titleEl);
     header.appendChild(closeBtn);
     dialog.appendChild(header);
@@ -1401,7 +1693,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
     const activeProjects = getActiveProjectFiles();
     const hasProjects = activeProjects.length > 0;
     const destOptions = [
-      { value: "__today__", label: "Сегодня" },
+      { value: "__today__", label: "Today" },
       ...activeProjects.map((p) => ({ value: p.path, label: p.label, file: p.file, slug: p.slug }))
     ];
 
@@ -1424,10 +1716,10 @@ const getShiftedIsoDate = (offsetDays = 0) => {
     };
 
     openLifeosModal({
-      title: "Новая задача",
+      title: "New Task",
       compact: true,
-      submitLabel: "Добавить",
-      footerMeta: hasProjects ? "" : "→ Сегодня",
+      submitLabel: "Add",
+      footerMeta: hasProjects ? "" : "→ Today",
       invoker,
       buildBody: (form, { setError }) => {
         const field = document.createElement("div");
@@ -1437,13 +1729,13 @@ const getShiftedIsoDate = (offsetDays = 0) => {
         const labelEl = document.createElement("label");
         labelEl.className = "lifeos-modal-label";
         labelEl.htmlFor = taskInputId;
-        labelEl.textContent = "Задача";
+        labelEl.textContent = "Task";
 
         taskInput = document.createElement("input");
         taskInput.id = taskInputId;
         taskInput.type = "text";
         taskInput.className = "lifeos-modal-input";
-        taskInput.placeholder = "Что нужно сделать?";
+        taskInput.placeholder = "What needs to be done?";
         taskInput.autocomplete = "off";
         taskInput.addEventListener("input", () => setError(""));
 
@@ -1454,7 +1746,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
         if (hasProjects) {
           form.appendChild(
             createChipGroup({
-              label: "Куда добавить",
+              label: "Destination",
               options: destOptions,
               initialValue: selectedDest,
               attrName: "sphere",
@@ -1468,7 +1760,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
         }
 
         sphereField = createChipGroup({
-          label: "Сфера",
+          label: "Area",
           options: LIFEOS_SCHEMA.spheres.map((s) => ({
             value: s.slug,
             slug: s.slug,
@@ -1486,7 +1778,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
 
         form.appendChild(
           createChipGroup({
-            label: "Приоритет",
+            label: "Priority",
             options: LIFEOS_SCHEMA.priorities.map((p) => ({
               ...p,
               value: p.label,
@@ -1518,7 +1810,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
 
         const toggleLabel = document.createElement("span");
         toggleLabel.className = "lifeos-modal-toggle-label";
-        toggleLabel.textContent = "Взять на сегодня";
+        toggleLabel.textContent = "Schedule for today";
 
         const toggleDate = document.createElement("span");
         toggleDate.className = "lifeos-modal-toggle-date";
@@ -1542,7 +1834,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
           .replace(MANUAL_PRIO_RE, "")
           .trim();
         if (!taskBodyForValidation) {
-          setError("Введите текст задачи.");
+          setError("Enter task text.");
           taskInput.focus();
           return false;
         }
@@ -1566,10 +1858,15 @@ const getShiftedIsoDate = (offsetDays = 0) => {
               finalTask = `${finalTask} #${selectedSphereSlug}`;
             }
           }
+          const prioMatch = finalTask.match(MANUAL_PRIO_RE);
+          const resolvedPrioRank = prioMatch ? Number(prioMatch[1]) : 0;
+          const targetSection = resolvedPrioRank >= 3 ? "Extra" : "Tasks";
           const taskLine = `- [ ] ${finalTask}`;
-          const { dailyFile, createdDaily } = await ensureTodayDailyNoteSingleOwner(today);
-          await app.vault.process(dailyFile, (content) => appendTaskToDailyContent(content, taskLine));
-          new Notice(`Добавлено в ${today} → Задачи`, 2500);
+          const { dailyFile, createdDaily } = await ensureTodayDailySingleOwner(today);
+          await app.vault.process(dailyFile, (content) =>
+            appendTaskToDailyContent(content, taskLine, targetSection)
+          );
+          new Notice(`Added to ${today} → ${targetSection}`, 2500);
           invalidateRhythmAndRefresh(createdDaily ? 280 : 160);
           return true;
         }
@@ -1577,7 +1874,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
         const targetOpt = destOptions.find((opt) => opt.value === selectedDest);
         const projectFile = targetOpt?.file || app.vault.getAbstractFileByPath(selectedDest);
         if (!projectFile || "children" in projectFile) {
-          setError("Выбранный проект не найден.");
+          setError("Selected project not found.");
           return false;
         }
 
@@ -1589,124 +1886,12 @@ const getShiftedIsoDate = (offsetDays = 0) => {
         await syncProjectTaskCount(projectFile);
         new Notice(
           takeToday
-            ? `Добавлено в «${targetOpt?.label || projectFile.basename}» на сегодня`
-            : `Добавлено в «${targetOpt?.label || projectFile.basename}»`,
+            ? `Added to "${targetOpt?.label || projectFile.basename}" for today`
+            : `Added to "${targetOpt?.label || projectFile.basename}"`,
           2500
         );
         invalidateRhythmAndRefresh(220);
         return true;
-      }
-    });
-  };
-
-  const openNote = ({ defaultArea = "", invoker = null } = {}) => {
-    let titleInput;
-    let selectedArea = resolveSphereOption(defaultArea) || LIFEOS_SCHEMA.spheres[0];
-
-    openLifeosModal({
-      title: "Новая заметка",
-      compact: true,
-      submitLabel: "Создать заметку",
-      invoker,
-      buildBody: (form, { setError }) => {
-        const titleField = document.createElement("div");
-        titleField.className = "lifeos-modal-field";
-        const noteTitleId = `lifeos-note-title-${Date.now()}`;
-        const titleLabel = document.createElement("label");
-        titleLabel.className = "lifeos-modal-label";
-        titleLabel.htmlFor = noteTitleId;
-        titleLabel.textContent = "Название";
-
-        titleInput = document.createElement("input");
-        titleInput.id = noteTitleId;
-        titleInput.type = "text";
-        titleInput.className = "lifeos-modal-input";
-        titleInput.placeholder = "Название заметки";
-        titleInput.autocomplete = "off";
-        titleInput.addEventListener("input", () => setError(""));
-
-        titleField.appendChild(titleLabel);
-        titleField.appendChild(titleInput);
-        form.appendChild(titleField);
-
-        form.appendChild(
-          createChipGroup({
-            label: "Сфера",
-            options: LIFEOS_SCHEMA.spheres.map((s) => ({
-              ...s,
-              value: s.key
-            })),
-            initialValue: selectedArea.key,
-            attrName: "sphere",
-            showDot: true,
-            onChange: (opt) => {
-              selectedArea = opt;
-            }
-          })
-        );
-
-        requestAnimationFrame(() => titleInput.focus());
-      },
-      onSubmit: async ({ setError, close }) => {
-        const rawTitle = String(titleInput.value || "").trim();
-        if (!rawTitle) {
-          setError("Введите название заметки.");
-          titleInput.focus();
-          return false;
-        }
-
-        const safeTitle = sanitizeNoteTitle(rawTitle);
-        if (!safeTitle) {
-          setError("Некорректное название заметки.");
-          titleInput.focus();
-          return false;
-        }
-
-        const folderPath = "03_Knowledge";
-        const folder = await ensureFolder(folderPath);
-        if (findDuplicateInFolder(folder, folderPath, safeTitle)) {
-          setError(`Заметка «${safeTitle}» уже существует.`);
-          titleInput.focus();
-          return false;
-        }
-
-        const today = getShiftedIsoDate(0);
-        const displayTitle = rawTitle.replace(/\r?\n+/g, " ");
-
-        const noteContent = [
-          "---",
-          "type: note",
-          `title: "${escapeYamlString(displayTitle)}"`,
-          "status: seed",
-          `area: "${selectedArea.link}"`,
-          `created: ${today}`,
-          "tags: []",
-          `cssclasses: [note-knowledge, sphere-${selectedArea.slug}]`,
-          "---",
-          "",
-          "## Суть",
-          "",
-          "- ",
-          "",
-          "## Конспект",
-          "",
-          "",
-          "",
-          "## Связи",
-          "",
-          `- ${selectedArea.link}`,
-          "",
-          "## Связанные заметки",
-          "",
-          "![[98_Bases/Related.base]]"
-        ].join("\n");
-
-        const createdFile = await app.vault.create(`${folderPath}/${safeTitle}.md`, noteContent);
-        new Notice(`Заметка «${safeTitle}» создана`, 2500);
-        invalidateRhythmAndRefresh(200);
-        close({ restoreFocus: false });
-        await app.workspace.getLeaf(false).openFile(createdFile);
-        return false;
       }
     });
   };
@@ -1716,12 +1901,12 @@ const getShiftedIsoDate = (offsetDays = 0) => {
     let getDueValue = () => "";
     let selectedArea = resolveSphereOption(defaultArea) || LIFEOS_SCHEMA.spheres[0];
     let selectedStatus = "Active";
-    let selectedPriority = "Высокий";
+    let selectedPriority = "High";
 
     openLifeosModal({
-      title: "Новый проект",
+      title: "New Project",
       compact: false,
-      submitLabel: "Создать проект",
+      submitLabel: "Create Project",
       invoker,
       buildBody: (form, { setError }) => {
         const titleField = document.createElement("div");
@@ -1730,13 +1915,13 @@ const getShiftedIsoDate = (offsetDays = 0) => {
         const titleLabel = document.createElement("label");
         titleLabel.className = "lifeos-modal-label";
         titleLabel.htmlFor = projTitleId;
-        titleLabel.textContent = "Название";
+        titleLabel.textContent = "Title";
 
         titleInput = document.createElement("input");
         titleInput.id = projTitleId;
         titleInput.type = "text";
         titleInput.className = "lifeos-modal-input";
-        titleInput.placeholder = "Название проекта";
+        titleInput.placeholder = "Project title";
         titleInput.autocomplete = "off";
         titleInput.addEventListener("input", () => setError(""));
 
@@ -1746,7 +1931,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
 
         form.appendChild(
           createChipGroup({
-            label: "Сфера",
+            label: "Area",
             options: LIFEOS_SCHEMA.spheres.map((s) => ({
               ...s,
               value: s.key
@@ -1760,12 +1945,9 @@ const getShiftedIsoDate = (offsetDays = 0) => {
           })
         );
 
-        const row = document.createElement("div");
-        row.className = "lifeos-modal-row";
-
-        row.appendChild(
+        form.appendChild(
           createChipGroup({
-            label: "Статус",
+            label: "Status",
             options: LIFEOS_SCHEMA.projectStarterStatuses,
             initialValue: selectedStatus,
             attrName: "status",
@@ -1776,17 +1958,12 @@ const getShiftedIsoDate = (offsetDays = 0) => {
           })
         );
 
-        const duePicker = createDatePickerField({
-          label: "Срок",
-          initialValue: ""
-        });
-        getDueValue = duePicker.getValue;
-        row.appendChild(duePicker.field);
-        form.appendChild(row);
+        const row = document.createElement("div");
+        row.className = "lifeos-modal-row";
 
-        form.appendChild(
+        row.appendChild(
           createChipGroup({
-            label: "Приоритет",
+            label: "Priority",
             options: LIFEOS_SCHEMA.priorities.map((p) => ({
               ...p,
               tooltip: `${p.label} — ${p.fullLabel}`
@@ -1800,19 +1977,27 @@ const getShiftedIsoDate = (offsetDays = 0) => {
           })
         );
 
+        const duePicker = createDatePickerField({
+          label: "Due Date",
+          initialValue: ""
+        });
+        getDueValue = duePicker.getValue;
+        row.appendChild(duePicker.field);
+        form.appendChild(row);
+
         requestAnimationFrame(() => titleInput.focus());
       },
       onSubmit: async ({ setError, close }) => {
         const rawTitle = String(titleInput.value || "").trim();
         if (!rawTitle) {
-          setError("Введите название проекта.");
+          setError("Enter project title.");
           titleInput.focus();
           return false;
         }
 
         const safeTitle = sanitizeNoteTitle(rawTitle);
         if (!safeTitle) {
-          setError("Некорректное название проекта.");
+          setError("Invalid project title.");
           titleInput.focus();
           return false;
         }
@@ -1820,7 +2005,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
         const folderPath = "02_Projects";
         const folder = await ensureFolder(folderPath);
         if (findDuplicateInFolder(folder, folderPath, safeTitle)) {
-          setError(`Проект «${safeTitle}» уже существует.`);
+          setError(`Project "${safeTitle}" already exists.`);
           titleInput.focus();
           return false;
         }
@@ -1837,7 +2022,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
           `status: ${selectedStatus}`,
           `area: "${selectedArea.link}"`,
           `priority: ${selectedPriority}`,
-          ...(dueValue ? [`due: ${dueValue}`] : []),
+          dueValue ? `due: ${dueValue}` : "due:",
           `cover: "${selectedArea.cover}"`,
           `created: ${today}`,
           "tasks_done: 0",
@@ -1846,17 +2031,17 @@ const getShiftedIsoDate = (offsetDays = 0) => {
           `cssclasses: [note-project, sphere-${selectedArea.slug}]`,
           "---",
           "",
-          "Краткая цель проекта и критерий завершения.",
+          "Brief project goal and completion criteria.",
           "",
-          "## Задачи",
+          "## Tasks",
           "",
-          "## Связанные заметки",
+          "## Related Notes",
           "",
           "![[98_Bases/Related.base]]"
         ].join("\n");
 
         const createdFile = await app.vault.create(`${folderPath}/${safeTitle}.md`, projectContent);
-        new Notice(`Проект «${safeTitle}» создан`, 2500);
+        new Notice(`Project "${safeTitle}" created`, 2500);
         invalidateRhythmAndRefresh(200);
         close({ restoreFocus: false });
         await app.workspace.getLeaf(false).openFile(createdFile);
@@ -1888,11 +2073,11 @@ const getShiftedIsoDate = (offsetDays = 0) => {
 
   window.__lifeosModals = {
     openTask,
-    openNote,
     openProject,
     isOpen,
     destroy
   };
+  window.__lifeos.modals = window.__lifeosModals;
   window.__lifeosOpenNewTaskModal = (opts) => window.__lifeosModals.openTask(opts);
 })();
 
@@ -1900,12 +2085,12 @@ if (!window.__lifeosCommandsRegistered) {
   window.__lifeosCommandsRegistered = true;
   app.commands.addCommand({
     id: COMMAND_ID,
-    name: "LifeOS: + Новая задача",
+    name: "LifeOS: + New Task",
     callback: () => {
       if (typeof window.__lifeosModals?.openTask === "function") {
         window.__lifeosModals.openTask();
       } else {
-        new Notice("Модалка задач ещё не инициализирована.", 3000);
+        new Notice("Task modal is not initialized yet.", 3000);
       }
     }
   });
@@ -1918,156 +2103,18 @@ if (!window.__lifeosCommandsRegistered) {
   const SPHERE_SLUGS = ["tech", "career", "study", "health", "hobby", "life"];
   const PROGRESSION = LIFEOS_SCHEMA.progression;
   const RESONANCE_CAP = PROGRESSION.resonanceCap;
-  const SPHERE_ALIAS_MAP = new Map([
-    ["tech", "tech"], ["технологии", "tech"], ["технологии и код", "tech"],
-    ["career", "career"], ["карьера", "career"],
-    ["study", "study"], ["обучение", "study"], ["учёба", "study"], ["учеба", "study"],
-    ["health", "health"], ["здоровье", "health"],
-    ["hobby", "hobby"], ["хобби", "hobby"],
-    ["life", "life"], ["жизнь", "life"]
-  ]);
 
   const isTrackedPath = (p) => {
     const s = String(p || "");
     return (
       s.startsWith("02_Projects/") ||
-      s.startsWith("03_Knowledge/") ||
       s.startsWith("03_Resources/") ||
       s.startsWith("04_Daily/")
     );
   };
 
-  const extractDateByIcon = (text, icon) => {
-    const re = new RegExp(`${icon}\\s*(\\d{4}-\\d{2}-\\d{2})`);
-    const m = String(text || "").match(re);
-    return m ? m[1] : "";
-  };
-
-  const TASK_PRIO_PREFIX_RE = /^\[P([1-4])\](?=\s+)(?!\()/i;
-  const isFlowTask = (rawText) => {
-    const m = String(rawText || "").trimStart().match(TASK_PRIO_PREFIX_RE);
-    if (!m) return false;
-    const rank = Number(m[1]);
-    return rank === 1 || rank === 2;
-  };
-
-  const getTaskWeight = (rawText) => {
-    const m = String(rawText || "").trimStart().match(TASK_PRIO_PREFIX_RE);
-    const weights = PROGRESSION.weights || {};
-    if (!m) return Number(weights.none) || 0;
-    const key = `P${m[1]}`;
-    return Number(weights[key]) || 0;
-  };
-
-  const isP1Task = (rawText) => {
-    const m = String(rawText || "").trimStart().match(TASK_PRIO_PREFIX_RE);
-    return Boolean(m && Number(m[1]) === 1);
-  };
-
-  const getEffectiveTaskWeight = (rawText, effDate, p1CountByDate) => {
-    if (!isP1Task(rawText)) return getTaskWeight(rawText);
-    const weights = PROGRESSION.weights || {};
-    const wP1 = Number(weights.P1) || 1.0;
-    const wP2 = Number(weights.P2) || 0.65;
-    const cap = PROGRESSION.dailyP1Cap || 3;
-    if (!effDate) return wP2;
-    const k = p1CountByDate.get(effDate) || 0;
-    if (k <= cap) return wP1;
-    return (cap * wP1 + (k - cap) * wP2) / k;
-  };
-
-  const roundPts = (val) => Math.max(0, Math.round((Number(val) || 0) * 1e6) / 1e6);
-
-  const ptsForLevel = (lv) => {
-    if (lv <= 1) return 0;
-    if (lv <= 25) return 0.25 * (lv - 1) * (lv - 1) + 2.25 * (lv - 1);
-    if (lv <= 75) return 198 + (lv - 25) * 20;
-    return 1198 + 20 * (lv - 75) + 2 * (lv - 75) * (lv - 75);
-  };
-
-  const computeLevelInfo = (totalPts) => {
-    const maxLv = PROGRESSION.maxLevel || 100;
-    const safePts = Math.max(0, Math.round((Number(totalPts) || 0) * 100) / 100);
-    let lv;
-    if (safePts < 198) lv = Math.floor(Math.sqrt(safePts * 4 + 20.25) - 3.5 + 1e-9);
-    else if (safePts < 1198) lv = 25 + Math.floor((safePts - 198) / 20 + 1e-9);
-    else lv = Math.min(maxLv, 70 + Math.floor(Math.sqrt((safePts - 1198) / 2 + 25) + 1e-9));
-    lv = Math.max(1, Math.min(maxLv, lv));
-    while (lv < maxLv && safePts >= ptsForLevel(lv + 1)) lv++;
-    while (lv > 1 && safePts < ptsForLevel(lv)) lv--;
-    const prevLevelPts = Math.round(ptsForLevel(lv) * 100) / 100;
-    const nextLevelPts = lv >= maxLv ? null : Math.round(ptsForLevel(lv + 1) * 100) / 100;
-    const lvProgress =
-      lv >= maxLv
-        ? 1
-        : Math.min(1, Math.max(0, (safePts - prevLevelPts) / Math.max(0.01, nextLevelPts - prevLevelPts)));
-    const tiers = Array.isArray(PROGRESSION.tiers) ? PROGRESSION.tiers : [];
-    const tier =
-      tiers.find((t) => lv >= t.minLv && lv <= t.maxLv) ||
-      tiers[0] || { id: "base", minLv: 1, maxLv: 24, label: "I · Base" };
-    return { lv, maxLevel: maxLv, nextLevelPts, prevLevelPts, lvProgress, tier };
-  };
-
-  const createEmptyDaySpheres28 = () =>
-    Array.from({ length: 28 }, () => ({
-      tech: 0,
-      career: 0,
-      study: 0,
-      health: 0,
-      hobby: 0,
-      life: 0,
-      other: 0
-    }));
-
-  const resolvePageSphere = (page) => {
-    const classes = Array.isArray(page?.cssclasses)
-      ? page.cssclasses
-      : typeof page?.cssclasses === "string"
-        ? [page.cssclasses]
-        : [];
-    for (const c of classes) {
-      const m = String(c || "").match(/^(?:sphere|area)-(tech|career|study|health|hobby|life)$/i);
-      if (m) return m[1].toLowerCase();
-    }
-    const areaVal = page?.area;
-    const areaItems = Array.isArray(areaVal) ? areaVal : areaVal ? [areaVal] : [];
-    for (const item of areaItems) {
-      const text = String(item?.path || item || "").toLowerCase();
-      for (const slug of SPHERE_SLUGS) {
-        if (text.includes(slug)) return slug;
-      }
-      for (const [alias, slug] of SPHERE_ALIAS_MAP.entries()) {
-        if (text.includes(alias)) return slug;
-      }
-    }
-    return "";
-  };
-
-  /* Two-stage daily task sphere resolution: Stage 1 #tag -> Stage 2 [[01_Areas/...]] / project link */
-  const resolveDailyTaskSphere = (rawText, projLookup) => {
-    const src = String(rawText || "");
-    const tagRe = /(?:^|\s)#([a-zа-яё0-9_-]+)(?=$|\s|[.,;:!?)])/gi;
-    let tm;
-    while ((tm = tagRe.exec(src)) !== null) {
-      const tagSlug = SPHERE_ALIAS_MAP.get(String(tm[1] || "").toLowerCase());
-      if (tagSlug) return tagSlug;
-    }
-    const linkRe = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
-    let lm;
-    while ((lm = linkRe.exec(src)) !== null) {
-      const rawTarget = String(lm[1] || "").trim().toLowerCase().replace(/\.md$/, "");
-      const tail = rawTarget.split("/").pop() || rawTarget;
-      if (rawTarget.startsWith("01_areas/")) {
-        const areaSlug = SPHERE_ALIAS_MAP.get(tail);
-        if (areaSlug) return areaSlug;
-      }
-      if (SPHERE_ALIAS_MAP.has(rawTarget)) return SPHERE_ALIAS_MAP.get(rawTarget);
-      if (SPHERE_ALIAS_MAP.has(tail)) return SPHERE_ALIAS_MAP.get(tail);
-      if (projLookup.has(rawTarget)) return projLookup.get(rawTarget);
-      if (projLookup.has(tail)) return projLookup.get(tail);
-    }
-    return "";
-  };
+  const resolvePageSphere = (page) =>
+    resolveSphereFromAreaAndClasses(page?.area, page?.cssclasses);
 
   const createEmptySphereAccum = () => {
     const acc = {};
@@ -2080,7 +2127,7 @@ if (!window.__lifeosCommandsRegistered) {
   const createEmptyAreaCounts = () => {
     const counts = {};
     for (const slug of SPHERE_SLUGS) {
-      counts[slug] = { activeProjects: 0, openProjects: 0, knowledgeCount: 0, resourcesCount: 0 };
+      counts[slug] = { activeProjects: 0, openProjects: 0, resourcesCount: 0 };
     }
     return counts;
   };
@@ -2107,6 +2154,9 @@ if (!window.__lifeosCommandsRegistered) {
     dirty = true;
     cachedSnapshot = null;
     window.__lifeosRhythmCache = null;
+    try {
+      window.dispatchEvent(new CustomEvent("lifeos:rhythm-invalidated"));
+    } catch {}
   };
 
   const computeSnapshot = () => {
@@ -2158,46 +2208,32 @@ if (!window.__lifeosCommandsRegistered) {
         }
 
         const projTasks = proj.file?.tasks ? Array.from(proj.file.tasks) : [];
-        let projDoneTasksCount = 0;
+        const projPath = String(proj.file?.path || "");
         for (const t of projTasks) {
           const raw = String(t.text || "").trim();
           if (!raw) continue;
           const status = String(t.status || (t.completed ? "x" : " "));
           if (status !== "x" && status !== "X") continue;
-          projDoneTasksCount++;
-          const doneOrPlan =
-            extractDateByIcon(raw, "✅") ||
-            extractDateByIcon(raw, "⏳") ||
-            extractDateByIcon(raw, "📅");
-          if (isP1Task(raw) && doneOrPlan) {
-            p1CountByDate.set(doneOrPlan, (p1CountByDate.get(doneOrPlan) || 0) + 1);
-          }
-          completedEntries.push({ raw, slug, effDate: doneOrPlan, isProj: true });
-          if (doneOrPlan) {
-            const idx = window28Index.get(doneOrPlan);
-            if (idx !== undefined) {
-              allCounts28[idx]++;
-              allDaySpheres28[idx][projBucket]++;
-              if (isFlowTask(raw)) {
-                counts28[idx]++;
-                flowDaySpheres28[idx][projBucket]++;
-              }
+          const doneDate = extractDateByIcon(raw, "✅");
+          if (!doneDate || doneDate > todayKey) continue;
+          completedEntries.push({
+            raw,
+            slug,
+            effDate: doneDate,
+            isProj: true,
+            filePath: projPath,
+            line: Number(t.line) || 0
+          });
+          const idx = window28Index.get(doneDate);
+          if (idx !== undefined) {
+            allCounts28[idx]++;
+            allDaySpheres28[idx][projBucket]++;
+            if (isFlowTask(raw)) {
+              counts28[idx]++;
+              flowDaySpheres28[idx][projBucket]++;
             }
           }
         }
-        if (slug && sphereAccum[slug]) {
-          const fmDone = Number(proj.tasks_done);
-          const safeFmDone = Number.isFinite(fmDone) ? Math.max(0, fmDone) : 0;
-          sphereAccum[slug].totalCount += Math.max(safeFmDone, projDoneTasksCount);
-        }
-      }
-
-      const knowledgePages = dvApi
-        .pages('"03_Knowledge"')
-        .where((p) => p.status !== "Archived" && p.status !== "Archive");
-      for (const kp of knowledgePages) {
-        const slug = resolvePageSphere(kp);
-        if (slug && areaCounts[slug]) areaCounts[slug].knowledgeCount++;
       }
 
       const resourcePages = dvApi
@@ -2212,6 +2248,7 @@ if (!window.__lifeosCommandsRegistered) {
       for (const dp of dailyPages) {
         const dm = String(dp.file?.name || "").match(/^(\d{4}-\d{2}-\d{2})$/);
         const dailyIso = dm ? dm[1] : "";
+        const dailyPath = String(dp.file?.path || "");
         const tasks = dp.file?.tasks ? Array.from(dp.file.tasks) : [];
         for (const t of tasks) {
           const raw = String(t.text || "").trim();
@@ -2219,34 +2256,52 @@ if (!window.__lifeosCommandsRegistered) {
           const status = String(t.status || (t.completed ? "x" : " "));
           if (status !== "x" && status !== "X") continue;
           const effDate = extractDateByIcon(raw, "✅") || dailyIso;
+          if (!effDate || effDate > todayKey) continue;
           const slug = resolveDailyTaskSphere(raw, projectSphereLookup);
           const dailyBucket = slug && sphereAccum[slug] ? slug : "other";
-          if (isP1Task(raw) && effDate) {
-            p1CountByDate.set(effDate, (p1CountByDate.get(effDate) || 0) + 1);
-          }
-          completedEntries.push({ raw, slug, effDate, isProj: false });
-          if (effDate) {
-            const idx = window28Index.get(effDate);
-            if (idx !== undefined) {
-              allCounts28[idx]++;
-              allDaySpheres28[idx][dailyBucket]++;
-              if (isFlowTask(raw)) {
-                counts28[idx]++;
-                flowDaySpheres28[idx][dailyBucket]++;
-              }
+          completedEntries.push({
+            raw,
+            slug,
+            effDate,
+            isProj: false,
+            filePath: dailyPath,
+            line: Number(t.line) || 0
+          });
+          const idx = window28Index.get(effDate);
+          if (idx !== undefined) {
+            allCounts28[idx]++;
+            allDaySpheres28[idx][dailyBucket]++;
+            if (isFlowTask(raw)) {
+              counts28[idx]++;
+              flowDaySpheres28[idx][dailyBucket]++;
             }
           }
         }
       }
 
+      completedEntries.sort(
+        (a, b) =>
+          a.effDate.localeCompare(b.effDate) ||
+          a.filePath.localeCompare(b.filePath) ||
+          a.line - b.line
+      );
+      const weights = PROGRESSION.weights || {};
+      const wP1 = Number(weights.P1) || 1.0;
+      const wP2 = Number(weights.P2) || 0.65;
+      const dailyP1Cap = PROGRESSION.dailyP1Cap || 3;
       for (const entry of completedEntries) {
         if (!entry.slug || !sphereAccum[entry.slug]) continue;
-        const w = getEffectiveTaskWeight(entry.raw, entry.effDate, p1CountByDate);
-        sphereAccum[entry.slug].totalPtsRaw += w;
-        if (!entry.isProj) {
-          sphereAccum[entry.slug].totalCount++;
+        let w;
+        if (isP1Task(entry.raw)) {
+          const prevP1 = p1CountByDate.get(entry.effDate) || 0;
+          w = prevP1 < dailyP1Cap ? wP1 : wP2;
+          p1CountByDate.set(entry.effDate, prevP1 + 1);
+        } else {
+          w = getTaskWeight(entry.raw);
         }
-        if (entry.effDate && window14Set.has(entry.effDate)) {
+        sphereAccum[entry.slug].totalPtsRaw += w;
+        sphereAccum[entry.slug].totalCount++;
+        if (window14Set.has(entry.effDate)) {
           sphereAccum[entry.slug].recentPtsRaw += w;
           sphereAccum[entry.slug].recentCount++;
         }
@@ -2283,7 +2338,6 @@ if (!window.__lifeosCommandsRegistered) {
         fillRatio,
         activeProjects: areaCounts[slug].activeProjects,
         openProjects: areaCounts[slug].openProjects,
-        knowledgeCount: areaCounts[slug].knowledgeCount,
         resourcesCount: areaCounts[slug].resourcesCount
       };
     }
@@ -2338,7 +2392,6 @@ if (!window.__lifeosCommandsRegistered) {
         fillRatio: 0,
         activeProjects: 0,
         openProjects: 0,
-        knowledgeCount: 0,
         resourcesCount: 0
       }
     );
@@ -2357,6 +2410,9 @@ if (!window.__lifeosCommandsRegistered) {
   const metaChangedRef = app.metadataCache.on("changed", (file) => {
     if (file && isTrackedPath(file.path)) invalidate();
   });
+  const dvMetaChangedRef = app.metadataCache.on("dataview:metadata-change", (_type, file) => {
+    if (file && isTrackedPath(file.path)) invalidate();
+  });
   const vaultCreateRef = app.vault.on("create", (file) => {
     if (file && isTrackedPath(file.path)) invalidate();
   });
@@ -2366,6 +2422,17 @@ if (!window.__lifeosCommandsRegistered) {
   const vaultRenameRef = app.vault.on("rename", (file, oldPath) => {
     if ((file && isTrackedPath(file.path)) || isTrackedPath(oldPath)) invalidate();
   });
+
+  window.__lifeosRhythm = {
+    isReady: isDvIndexReady,
+    invalidate,
+    getSnapshot,
+    getArea,
+    computeLevelInfo,
+    formatRingValue,
+    formatPts
+  };
+  window.__lifeos.rhythm = window.__lifeosRhythm;
 
   if (!isDvIndexReady()) {
     indexReadyRef = app.metadataCache.on("dataview:index-ready", () => {
@@ -2389,18 +2456,12 @@ if (!window.__lifeosCommandsRegistered) {
       }
     });
   } else {
-    readyDispatched = true;
+    dispatchReadyOnce();
   }
-
-  window.__lifeosRhythm = {
-    isReady: isDvIndexReady,
-    invalidate,
-    getSnapshot,
-    getArea
-  };
 
   window.__lifeosRhythmCleanup = () => {
     try { app.metadataCache.offref(metaChangedRef); } catch {}
+    try { app.metadataCache.offref(dvMetaChangedRef); } catch {}
     try { app.vault.offref(vaultCreateRef); } catch {}
     try { app.vault.offref(vaultDeleteRef); } catch {}
     try { app.vault.offref(vaultRenameRef); } catch {}
@@ -2575,6 +2636,232 @@ if (!window.__lifeosCommandsRegistered) {
     try { app.vault.offref(createRef); } catch {}
     try { app.vault.offref(renameRef); } catch {}
     try { app.workspace.offref(layoutRef); } catch {}
+  };
+})();
+
+/* ==========================================================================
+   LifeOS Daily Note Navigation Bar (.lifeos-daily-nav, non-editable DOM)
+   ========================================================================== */
+(() => {
+  if (typeof window.__lifeosDailyBarCleanup === "function") {
+    try {
+      window.__lifeosDailyBarCleanup();
+    } catch {}
+  }
+
+  const DAILY_PATH_RE = /^04_Daily\/(\d{4}-\d{2}-\d{2})\.md$/;
+  let rafId = null;
+
+  const computePrevNextIso = (isoDate) => {
+    const m = String(isoDate || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const year = Number(m[1]);
+    const monthIdx = Number(m[2]) - 1;
+    const day = Number(m[3]);
+    const base = new Date(year, monthIdx, day, 12, 0, 0, 0);
+    if (base.getFullYear() !== year || base.getMonth() !== monthIdx || base.getDate() !== day) {
+      return null;
+    }
+    const prevDate = new Date(base);
+    prevDate.setDate(prevDate.getDate() - 1);
+    const nextDate = new Date(base);
+    nextDate.setDate(nextDate.getDate() + 1);
+    return {
+      prev: formatLocalIsoDate(prevDate),
+      next: formatLocalIsoDate(nextDate)
+    };
+  };
+
+  const createDailyNavEl = () => {
+    const navEl = document.createElement("div");
+    navEl.className = "lifeos-daily-nav";
+
+    const createBtn = (dir, label) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lifeos-daily-nav-btn";
+      btn.setAttribute("data-nav-dir", dir);
+      btn.textContent = label;
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const targetDate = btn.getAttribute("data-target-date");
+        const sourcePath = navEl.getAttribute("data-daily-source") || "";
+        if (!targetDate) return;
+        const openInNewTab = e.ctrlKey || e.metaKey;
+        if (openInNewTab) {
+          app.workspace.openLinkText("04_Daily/" + targetDate, sourcePath, true);
+          return;
+        }
+        const leafContent = btn.closest(".workspace-leaf-content");
+        if (!leafContent) {
+          app.workspace.openLinkText("04_Daily/" + targetDate, sourcePath, false);
+          return;
+        }
+        if (leafContent.matches(".is-daily-switching")) return;
+        leafContent.classList.add("is-daily-switching");
+        setTimeout(async () => {
+          try {
+            await app.workspace.openLinkText("04_Daily/" + targetDate, sourcePath, false);
+          } finally {
+            requestAnimationFrame(() => {
+              leafContent.classList.remove("is-daily-switching");
+            });
+          }
+        }, 70);
+      });
+      return btn;
+    };
+
+    navEl.appendChild(createBtn("prev", "← Yesterday"));
+    navEl.appendChild(createBtn("next", "Tomorrow →"));
+    return navEl;
+  };
+
+  const updateDailyNavEl = (navEl, isoDate, filePath, prevIso, nextIso) => {
+    if (navEl.getAttribute("data-daily-date") !== isoDate) {
+      navEl.setAttribute("data-daily-date", isoDate);
+    }
+    if (navEl.getAttribute("data-daily-source") !== filePath) {
+      navEl.setAttribute("data-daily-source", filePath);
+    }
+    const prevBtn = navEl.querySelector('button[data-nav-dir="prev"]');
+    if (prevBtn && prevBtn.getAttribute("data-target-date") !== prevIso) {
+      prevBtn.setAttribute("data-target-date", prevIso);
+    }
+    const nextBtn = navEl.querySelector('button[data-nav-dir="next"]');
+    if (nextBtn && nextBtn.getAttribute("data-target-date") !== nextIso) {
+      nextBtn.setAttribute("data-target-date", nextIso);
+    }
+  };
+
+  const mountDailyNavInHost = (hostEl, mode, isoDate, filePath, prevIso, nextIso) => {
+    if (!hostEl || hostEl.closest(".popover, .hover-popover")) return;
+
+    const existing = Array.from(hostEl.querySelectorAll(":scope > .lifeos-daily-nav"));
+    let navEl = existing[0] || null;
+    for (let i = 1; i < existing.length; i++) {
+      existing[i].remove();
+    }
+    if (!navEl) {
+      navEl = createDailyNavEl();
+    }
+    updateDailyNavEl(navEl, isoDate, filePath, prevIso, nextIso);
+
+    if (mode === "live") {
+      const inlineTitle = hostEl.querySelector(":scope > .inline-title");
+      if (inlineTitle) {
+        if (inlineTitle.nextElementSibling !== navEl) {
+          inlineTitle.after(navEl);
+        }
+        return;
+      }
+      const cmContentAnchor =
+        hostEl.querySelector(":scope > .cm-contentContainer") ||
+        hostEl.querySelector(":scope > .cm-content");
+      if (cmContentAnchor) {
+        if (navEl.nextElementSibling !== cmContentAnchor) {
+          hostEl.insertBefore(navEl, cmContentAnchor);
+        }
+        return;
+      }
+      if (hostEl.firstElementChild !== navEl) {
+        hostEl.prepend(navEl);
+      }
+      return;
+    }
+
+    const previewAnchor =
+      hostEl.querySelector(":scope > .mod-header") ||
+      hostEl.querySelector(":scope > .inline-title") ||
+      hostEl.querySelector(":scope > .markdown-preview-pusher");
+    if (previewAnchor) {
+      if (previewAnchor.nextElementSibling !== navEl) {
+        previewAnchor.after(navEl);
+      }
+      return;
+    }
+    if (hostEl.firstElementChild !== navEl) {
+      hostEl.prepend(navEl);
+    }
+  };
+
+  const removeDailyNavInView = (viewEl) => {
+    if (!viewEl) return;
+    const stale = viewEl.querySelectorAll(".lifeos-daily-nav");
+    for (const el of stale) {
+      el.remove();
+    }
+  };
+
+  const syncLeafDailyNav = (leaf) => {
+    const viewEl = leaf?.view?.containerEl;
+    if (!viewEl || viewEl.closest(".popover, .hover-popover")) return;
+    const file = leaf.view?.file;
+    const filePath = typeof file?.path === "string" ? file.path : "";
+    const match = filePath.match(DAILY_PATH_RE);
+    if (!match) {
+      removeDailyNavInView(viewEl);
+      return;
+    }
+    const isoDate = match[1];
+    const adj = computePrevNextIso(isoDate);
+    if (!adj) {
+      removeDailyNavInView(viewEl);
+      return;
+    }
+
+    const cmSizer = viewEl.querySelector(".markdown-source-view.mod-cm6 .cm-sizer");
+    if (cmSizer) {
+      mountDailyNavInHost(cmSizer, "live", isoDate, filePath, adj.prev, adj.next);
+    }
+    const previewSizer = viewEl.querySelector(".markdown-preview-view > .markdown-preview-sizer");
+    if (previewSizer) {
+      mountDailyNavInHost(previewSizer, "preview", isoDate, filePath, adj.prev, adj.next);
+    }
+  };
+
+  const syncAllDailyNavBars = () => {
+    const mdLeaves = app.workspace.getLeavesOfType("markdown");
+    for (const leaf of mdLeaves) {
+      syncLeafDailyNav(leaf);
+    }
+  };
+
+  const scheduleDailyBarSync = () => {
+    syncAllDailyNavBars();
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      syncAllDailyNavBars();
+    });
+  };
+
+  const activeLeafRef = app.workspace.on("active-leaf-change", () => {
+    scheduleDailyBarSync();
+  });
+  const layoutChangeRef = app.workspace.on("layout-change", () => {
+    scheduleDailyBarSync();
+  });
+  const fileOpenRef = app.workspace.on("file-open", () => {
+    scheduleDailyBarSync();
+  });
+
+  app.workspace.onLayoutReady(() => {
+    scheduleDailyBarSync();
+  });
+
+  window.__lifeosDailyBarCleanup = () => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    try { app.workspace.offref(activeLeafRef); } catch {}
+    try { app.workspace.offref(layoutChangeRef); } catch {}
+    try { app.workspace.offref(fileOpenRef); } catch {}
+    for (const el of document.querySelectorAll(".lifeos-daily-nav")) {
+      el.remove();
+    }
   };
 })();
 -%>

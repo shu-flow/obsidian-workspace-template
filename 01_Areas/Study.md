@@ -1,10 +1,10 @@
 ---
 type: area
-title: Обучение
-subtitle: "Обучение, чтение, конспекты, исследования и синтез знаний."
+title: Study
+subtitle: "Learning, reading, study notes, research, and knowledge synthesis."
 aliases:
-  - Обучение
-  - Обучение и знания
+  - Study
+  - Learning & Study
 cover: "[[99_Meta/Covers/area-study.svg]]"
 created: 2026-11-28
 focus: ""
@@ -15,8 +15,6 @@ cssclasses: [area-hub, area-study]
 await dv.view("99_Meta/Views/area-header");
 ```
 
-![[98_Bases/Area_Hub.base#Проекты|hub-projects]]
+![[98_Bases/Area_Hub.base#Projects|hub-projects]]
 
-![[98_Bases/Area_Hub.base#База знаний|hub-kb hub-half]]
-
-![[98_Bases/Area_Hub.base#Ресурсы|hub-res hub-half]]
+![[98_Bases/Area_Hub.base#Resources|hub-res]]

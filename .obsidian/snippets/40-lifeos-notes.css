@@ -13,8 +13,7 @@ body.theme-dark .workspace-leaf-content[data-type="markdown"]:not(:has(.home-ben
 }
 
 /* Line widths per note type */
-body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento),
-body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-knowledge:not(.home-bento) {
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) {
   --file-line-width: 780px;
 }
 
@@ -42,7 +41,16 @@ body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .cm-scroller {
 
 body.theme-dark .markdown-preview-view.is-readable-line-width:not(.home-bento),
 body.theme-dark .markdown-source-view.mod-cm6.is-readable-line-width:not(.home-bento) .cm-scroller {
-  padding: 20px 24px 36px;
+  padding: 14px 24px 14px;
+}
+
+body.theme-dark .markdown-preview-view.is-readable-line-width:not(.home-bento):not(.area-hub) {
+  display: flex;
+  flex-direction: column;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.is-readable-line-width:not(.home-bento):not(.area-hub) .cm-scroller {
+  align-items: stretch;
 }
 
 /* Focused sheet (standard notes; .area-hub uses card-grid showcase in region 9) */
@@ -61,12 +69,18 @@ body.theme-dark .markdown-source-view.mod-cm6.is-readable-line-width:not(.home-b
     0 16px 40px -16px rgba(4, 6, 14, 0.55);
 }
 
-body.theme-dark .markdown-source-view.mod-cm6.is-readable-line-width:not(.home-bento):not(.area-hub):not(.note-daily) .cm-sizer {
-  min-height: 100%;
+body.theme-dark .markdown-preview-view.is-readable-line-width:not(.home-bento):not(.area-hub) > .markdown-preview-sizer {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
+body.theme-dark .markdown-source-view.mod-cm6.is-readable-line-width:not(.home-bento):not(.area-hub) .cm-sizer {
+  align-self: stretch;
+  min-height: 0;
 }
 /* #endregion */
 
-/* #region 2: Plugin-Free Headers (.note-project) & In-Flow Banner */
+/* #region 2: Plugin-Free Headers (.note-project) */
 body.theme-dark .markdown-preview-view.note-project.is-readable-line-width:not(.home-bento) > .markdown-preview-sizer,
 body.theme-dark .markdown-source-view.mod-cm6.note-project.is-readable-line-width:not(.home-bento) .cm-sizer {
   background-image: radial-gradient(ellipse 80% 180px at 50% 0%, var(--note-accent-glow) 0%, transparent 100%);
@@ -74,34 +88,6 @@ body.theme-dark .markdown-source-view.mod-cm6.note-project.is-readable-line-widt
     inset 0 2px 0 var(--note-accent),
     var(--lifeos-sheet-specular),
     0 16px 40px -16px rgba(4, 6, 14, 0.55);
-}
-
-/* Optional in-flow banner: > [!banner] */
-body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout[data-callout="banner"] {
-  padding: 0;
-  margin: 0 0 20px 0;
-  border: 1px solid var(--lifeos-border-subtle);
-  border-radius: 10px;
-  background-color: transparent;
-  overflow: hidden;
-}
-
-body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout[data-callout="banner"] > .callout-title {
-  display: none;
-}
-
-body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout[data-callout="banner"] > .callout-content,
-body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout[data-callout="banner"] > .callout-content p {
-  padding: 0;
-  margin: 0;
-}
-
-body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout[data-callout="banner"] img {
-  display: block;
-  width: 100%;
-  height: 196px;
-  object-fit: cover;
-  border-radius: 0;
 }
 /* #endregion */
 
@@ -126,16 +112,12 @@ body.theme-dark .markdown-preview-view:not(.home-bento) .metadata-property[data-
   display: none;
 }
 
-/* Hide entire Properties block in Reading View & Live Preview strictly on .area-hub */
-body.theme-dark .markdown-preview-view.area-hub,
-body.theme-dark .markdown-source-view.mod-cm6.area-hub {
+/* Hide entire Properties block strictly in Reading View on .area-hub (Live Preview Ctrl+E exposes focus/subtitle) */
+body.theme-dark .markdown-preview-view.area-hub {
   --metadata-display-reading: none;
-  --metadata-display-editing: none;
 }
 
-body.theme-dark .markdown-preview-view.area-hub .metadata-container,
-body.theme-dark .markdown-source-view.mod-cm6.area-hub .cm-sizer .metadata-container,
-body.theme-dark .markdown-source-view.mod-cm6.area-hub .metadata-container {
+body.theme-dark .markdown-preview-view.area-hub .metadata-container {
   display: none;
 }
 
@@ -199,9 +181,18 @@ body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):is(.n
 }
 
 /* Hybrid Properties compaction strictly in Reading View on .note-project */
-body.theme-dark .markdown-preview-view.note-project:not(.home-bento) .metadata-container:not(.is-collapsed) .metadata-properties-heading,
-body.theme-dark .markdown-preview-view.note-project:not(.home-bento) .metadata-add-button {
+body.theme-dark .markdown-preview-view.note-project:not(.home-bento) .metadata-container:not(.is-collapsed) .metadata-properties-heading {
   display: none;
+}
+
+body.theme-dark .markdown-preview-view.note-project:not(.home-bento) .metadata-add-button {
+  margin-top: 4px;
+  opacity: 0.28;
+  transition: opacity 140ms var(--ease-ui);
+}
+
+body.theme-dark .markdown-preview-view.note-project:not(.home-bento) .metadata-container:is(:hover, :focus-within) .metadata-add-button {
+  opacity: 1;
 }
 
 body.theme-dark .markdown-preview-view.note-project:not(.home-bento) .metadata-container:not(.is-collapsed) .metadata-properties {
@@ -244,18 +235,14 @@ body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.
   --callout-radius: 10px;
 }
 
-body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout:not([data-callout="banner"]) {
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout {
   background-color: color-mix(in oklch, var(--callout-color, var(--sphere-tech)) 10%, var(--lifeos-surface-card));
   border: 1px solid color-mix(in oklch, var(--callout-color, var(--sphere-tech)) 22%, transparent);
   border-left: 3px solid var(--callout-color, var(--sphere-tech));
   border-radius: 10px;
 }
 
-body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout:not([data-callout="banner"]) .callout-title {
-  color: var(--callout-color, var(--sphere-tech));
-}
-
-body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout:not([data-callout="banner"]) .callout-icon svg {
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) .callout :is(.callout-title, .callout-icon svg) {
   color: var(--callout-color, var(--sphere-tech));
 }
 /* #endregion */
@@ -397,11 +384,10 @@ body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 10px;
-  scrollbar-width: thin;
 }
 /* #endregion */
 
-/* #region 7: Knowledge Typography (Blockquotes, Code, Tables, Sphere Link Chips) */
+/* #region 7: Note Typography (Blockquotes, Code, Tables, Sphere Link Chips) */
 body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.home-bento) {
   --blockquote-font-style: italic;
   --blockquote-border-thickness: 3px;
@@ -478,24 +464,12 @@ body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):not(.
 
 /* 6-Sphere internal link chips in Reading View */
 body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is(
-  [data-href="Tech"],
-  [data-href="01_Areas/Tech"],
-  [data-href="01_Areas/Tech.md"],
-  [data-href="Career"],
-  [data-href="01_Areas/Career"],
-  [data-href="01_Areas/Career.md"],
-  [data-href="Study"],
-  [data-href="01_Areas/Study"],
-  [data-href="01_Areas/Study.md"],
-  [data-href="Health"],
-  [data-href="01_Areas/Health"],
-  [data-href="01_Areas/Health.md"],
-  [data-href="Hobby"],
-  [data-href="01_Areas/Hobby"],
-  [data-href="01_Areas/Hobby.md"],
-  [data-href="Life"],
-  [data-href="01_Areas/Life"],
-  [data-href="01_Areas/Life.md"]
+  [data-href="Tech"], [data-href="01_Areas/Tech"], [data-href="01_Areas/Tech.md"],
+  [data-href="Career"], [data-href="01_Areas/Career"], [data-href="01_Areas/Career.md"],
+  [data-href="Study"], [data-href="01_Areas/Study"], [data-href="01_Areas/Study.md"],
+  [data-href="Health"], [data-href="01_Areas/Health"], [data-href="01_Areas/Health.md"],
+  [data-href="Hobby"], [data-href="01_Areas/Hobby"], [data-href="01_Areas/Hobby.md"],
+  [data-href="Life"], [data-href="01_Areas/Life"], [data-href="01_Areas/Life.md"]
 ) {
   display: inline-flex;
   align-items: center;
@@ -505,47 +479,18 @@ body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is(
   font-weight: 540;
   line-height: 1.4;
   text-decoration: none;
-  border: 1px solid transparent;
-  transition:
-    background-color 140ms var(--ease-ui),
-    border-color 140ms var(--ease-ui);
+  color: var(--chip-sphere);
+  background-color: color-mix(in oklch, var(--chip-sphere) 12%, transparent);
+  border: 1px solid color-mix(in oklch, var(--chip-sphere) 34%, transparent);
+  transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui);
 }
 
-body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Tech"], [data-href="01_Areas/Tech"], [data-href="01_Areas/Tech.md"]) {
-  color: var(--sphere-tech);
-  background-color: var(--sphere-tech-bg);
-  border-color: var(--sphere-tech-border);
-}
-
-body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Career"], [data-href="01_Areas/Career"], [data-href="01_Areas/Career.md"]) {
-  color: var(--sphere-career);
-  background-color: var(--sphere-career-bg);
-  border-color: var(--sphere-career-border);
-}
-
-body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Study"], [data-href="01_Areas/Study"], [data-href="01_Areas/Study.md"]) {
-  color: var(--sphere-study);
-  background-color: var(--sphere-study-bg);
-  border-color: var(--sphere-study-border);
-}
-
-body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Health"], [data-href="01_Areas/Health"], [data-href="01_Areas/Health.md"]) {
-  color: var(--sphere-health);
-  background-color: var(--sphere-health-bg);
-  border-color: var(--sphere-health-border);
-}
-
-body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Hobby"], [data-href="01_Areas/Hobby"], [data-href="01_Areas/Hobby.md"]) {
-  color: var(--sphere-hobby);
-  background-color: var(--sphere-hobby-bg);
-  border-color: var(--sphere-hobby-border);
-}
-
-body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Life"], [data-href="01_Areas/Life"], [data-href="01_Areas/Life.md"]) {
-  color: var(--sphere-life);
-  background-color: var(--sphere-life-bg);
-  border-color: var(--sphere-life-border);
-}
+body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Tech"], [data-href="01_Areas/Tech"], [data-href="01_Areas/Tech.md"]) { --chip-sphere: var(--sphere-tech); }
+body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Career"], [data-href="01_Areas/Career"], [data-href="01_Areas/Career.md"]) { --chip-sphere: var(--sphere-career); }
+body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Study"], [data-href="01_Areas/Study"], [data-href="01_Areas/Study.md"]) { --chip-sphere: var(--sphere-study); }
+body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Health"], [data-href="01_Areas/Health"], [data-href="01_Areas/Health.md"]) { --chip-sphere: var(--sphere-health); }
+body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Hobby"], [data-href="01_Areas/Hobby"], [data-href="01_Areas/Hobby.md"]) { --chip-sphere: var(--sphere-hobby); }
+body.theme-dark .markdown-preview-view:not(.home-bento) a.internal-link:is([data-href="Life"], [data-href="01_Areas/Life"], [data-href="01_Areas/Life.md"]) { --chip-sphere: var(--sphere-life); }
 /* #endregion */
 
 /* #region 8: Live Preview Embed Block Edit Button */
@@ -590,67 +535,23 @@ body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento):not(.area-hub) .b
 /* #region 9: Area Hub Showcase Architecture (.area-hub, 0 !important, 0 backdrop-filter) */
 
 /* 9.1 Sphere accent bindings over core OKLCH tokens (--sphere-*) */
-body.theme-dark .area-tech {
-  --area-accent: var(--sphere-tech);
-  --note-accent: var(--sphere-tech);
-  --note-accent-hover: color-mix(in oklch, var(--sphere-tech) 84%, white);
-  --note-accent-bg: var(--sphere-tech-bg);
-  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-tech) 20%, transparent);
-  --note-accent-border: var(--sphere-tech-border);
-  --note-accent-glow: color-mix(in oklch, var(--sphere-tech) 14%, transparent);
+body.theme-dark :is(.area-tech, .area-career, .area-study, .area-health, .area-hobby, .area-life) {
+  --area-accent: var(--sphere-accent);
+  --note-accent: var(--sphere-accent);
+  --note-accent-hover: color-mix(in oklch, var(--sphere-accent) 84%, white);
+  --note-accent-bg: color-mix(in oklch, var(--sphere-accent) 12%, transparent);
+  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-accent) 20%, transparent);
+  --note-accent-border: color-mix(in oklch, var(--sphere-accent) 34%, transparent);
+  --note-accent-glow: color-mix(in oklch, var(--sphere-accent) 14%, transparent);
 }
+body.theme-dark .area-tech { --sphere-accent: var(--sphere-tech); }
+body.theme-dark .area-career { --sphere-accent: var(--sphere-career); }
+body.theme-dark .area-study { --sphere-accent: var(--sphere-study); }
+body.theme-dark .area-health { --sphere-accent: var(--sphere-health); }
+body.theme-dark .area-hobby { --sphere-accent: var(--sphere-hobby); }
+body.theme-dark .area-life { --sphere-accent: var(--sphere-life); }
 
-body.theme-dark .area-career {
-  --area-accent: var(--sphere-career);
-  --note-accent: var(--sphere-career);
-  --note-accent-hover: color-mix(in oklch, var(--sphere-career) 84%, white);
-  --note-accent-bg: var(--sphere-career-bg);
-  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-career) 20%, transparent);
-  --note-accent-border: var(--sphere-career-border);
-  --note-accent-glow: color-mix(in oklch, var(--sphere-career) 14%, transparent);
-}
-
-body.theme-dark .area-study {
-  --area-accent: var(--sphere-study);
-  --note-accent: var(--sphere-study);
-  --note-accent-hover: color-mix(in oklch, var(--sphere-study) 84%, white);
-  --note-accent-bg: var(--sphere-study-bg);
-  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-study) 20%, transparent);
-  --note-accent-border: var(--sphere-study-border);
-  --note-accent-glow: color-mix(in oklch, var(--sphere-study) 14%, transparent);
-}
-
-body.theme-dark .area-health {
-  --area-accent: var(--sphere-health);
-  --note-accent: var(--sphere-health);
-  --note-accent-hover: color-mix(in oklch, var(--sphere-health) 84%, white);
-  --note-accent-bg: var(--sphere-health-bg);
-  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-health) 20%, transparent);
-  --note-accent-border: var(--sphere-health-border);
-  --note-accent-glow: color-mix(in oklch, var(--sphere-health) 14%, transparent);
-}
-
-body.theme-dark .area-hobby {
-  --area-accent: var(--sphere-hobby);
-  --note-accent: var(--sphere-hobby);
-  --note-accent-hover: color-mix(in oklch, var(--sphere-hobby) 84%, white);
-  --note-accent-bg: var(--sphere-hobby-bg);
-  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-hobby) 20%, transparent);
-  --note-accent-border: var(--sphere-hobby-border);
-  --note-accent-glow: color-mix(in oklch, var(--sphere-hobby) 14%, transparent);
-}
-
-body.theme-dark .area-life {
-  --area-accent: var(--sphere-life);
-  --note-accent: var(--sphere-life);
-  --note-accent-hover: color-mix(in oklch, var(--sphere-life) 84%, white);
-  --note-accent-bg: var(--sphere-life-bg);
-  --note-accent-bg-hover: color-mix(in oklch, var(--sphere-life) 20%, transparent);
-  --note-accent-border: var(--sphere-life-border);
-  --note-accent-glow: color-mix(in oklch, var(--sphere-life) 14%, transparent);
-}
-
-/* 9.2 Reading View 2-Column CSS Grid & Container Query */
+/* 9.2 Reading View 1-Column CSS Grid */
 body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) {
   container-type: inline-size;
   container-name: area-hub;
@@ -660,7 +561,7 @@ body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) {
 body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) .markdown-preview-sizer {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-content: start;
   width: 100%;
@@ -698,27 +599,8 @@ body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) .markdown-previ
   margin: 0;
 }
 
-body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) .markdown-preview-sizer > div:has(.bases-embed[alt~="hub-half"]) {
-  grid-column: span 1;
-  min-width: 0;
-}
-
 body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) .markdown-preview-sizer > div:has(.bases-embed) > p {
   margin-block: 0;
-}
-
-body.theme-dark .area-hub .bases-embed[alt~="hub-half"] {
-  --bases-table-column-min-width: 60px;
-}
-
-@container area-hub (max-width: 760px) {
-  body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) .markdown-preview-sizer {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  body.theme-dark .markdown-preview-view.area-hub:not(.home-bento) .markdown-preview-sizer > div:has(.bases-embed[alt~="hub-half"]) {
-    grid-column: 1 / -1;
-  }
 }
 
 /* 9.3 Area Header (.ah-header) & Height Reservation */
@@ -805,6 +687,11 @@ body.theme-dark .area-hub .ah-ring-num {
   font-weight: 640;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
+}
+
+body.theme-dark .area-hub .ah-ring-num.is-muted {
+  fill: var(--text-faint);
+  opacity: 0.72;
 }
 
 body.theme-dark .area-hub .ah-ring-dot {
@@ -1191,7 +1078,7 @@ body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:
 }
 
 body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)) > .bases-table-container::after {
-  content: "Записей пока нет";
+  content: "No entries yet";
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1296,10 +1183,6 @@ body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .markdown
   padding: 10px 12px;
 }
 
-body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .markdown-preview-sizer > div:has(.bases-embed[alt~="hub-half"]) {
-  grid-column: 1 / -1;
-}
-
 body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-view {
   max-height: none;
   overflow: visible;
@@ -1390,14 +1273,22 @@ body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-
   --h2-color: var(--text-normal);
 }
 
-/* Content-fitted daily sheet without oversized empty bottom expanse */
+/* Smooth cross-fade when switching between daily notes via .lifeos-daily-nav */
+body.theme-dark .note-daily :is(.cm-sizer, .markdown-preview-sizer) {
+  transition: opacity 110ms ease-out;
+}
+
+body.theme-dark .workspace-leaf-content.is-daily-switching .note-daily :is(.cm-sizer, .markdown-preview-sizer) {
+  opacity: 0.18;
+}
+
+/* Stable full-height daily sheet across empty and filled days */
 body.theme-dark .markdown-preview-view.note-daily.is-readable-line-width:not(.home-bento) > .markdown-preview-sizer,
 body.theme-dark .markdown-source-view.mod-cm6.note-daily.is-readable-line-width:not(.home-bento) .cm-sizer {
-  min-height: 0;
   padding: 30px 44px 38px;
 }
 
-body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .cm-content {
+body.theme-dark .markdown-source-view.mod-cm6.is-readable-line-width:not(.home-bento):not(.area-hub) .cm-content {
   padding-bottom: 24px;
 }
 
@@ -1441,103 +1332,36 @@ body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .Hyper
   color: var(--text-normal);
 }
 
-/* Navigation pills row immediately after H1 (Reading View) */
-body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p {
-  --link-color: var(--text-muted);
-  --link-color-hover: var(--text-normal);
-  --link-unresolved-color: var(--text-muted);
-  --link-unresolved-opacity: 1;
+/* Non-editable daily navigation bar (← Yesterday / Tomorrow →) */
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-daily:not(.home-bento) .lifeos-daily-nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 0;
-  margin-bottom: 0;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--lifeos-border-subtle);
+  margin: 4px 0 14px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid rgba(216, 224, 255, 0.24);
+  user-select: none;
 }
 
-body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p > a.internal-link,
-body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p > a.internal-link.is-unresolved {
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-daily:not(.home-bento) button.lifeos-daily-nav-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   height: 26px;
   box-sizing: border-box;
   padding: 0 10px;
+  margin: 0;
   border-radius: 7px;
   background-color: rgba(169, 177, 214, 0.08);
   border: 1px solid rgba(169, 177, 214, 0.16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: var(--text-muted);
-  opacity: 1;
   font-family: var(--font-interface);
   font-size: 12px;
   font-weight: 520;
   letter-spacing: 0.008em;
   line-height: 1;
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    background-color 140ms var(--ease-ui),
-    border-color 140ms var(--ease-ui),
-    color 140ms var(--ease-ui);
-}
-
-body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p > a.internal-link:hover,
-body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p > a.internal-link.is-unresolved:hover {
-  background-color: rgba(169, 177, 214, 0.16);
-  border-color: rgba(169, 177, 214, 0.30);
-  color: var(--text-normal);
-  opacity: 1;
-  text-decoration: none;
-}
-
-body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p > a.internal-link:focus:not(:focus-visible) {
-  outline: none;
-}
-
-body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p > a.internal-link:focus-visible {
-  outline: 2px solid var(--note-accent, var(--sphere-tech));
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--lo-focus-halo);
-}
-
-/* Navigation pills row immediately after H1 (Live Preview, non-active line) */
-body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active):has(.cm-hmd-internal-link) {
-  --link-color: var(--text-muted);
-  --link-color-hover: var(--text-normal);
-  --link-unresolved-color: var(--text-muted);
-  --link-unresolved-opacity: 1;
-  padding-top: 2px;
-  padding-bottom: 14px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid var(--lifeos-border-subtle);
-  line-height: 28px;
-}
-
-body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link,
-body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link.is-unresolved {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  vertical-align: middle;
-  height: 26px;
-  box-sizing: border-box;
-  padding: 0 10px;
-  margin-right: 4px;
-  border-radius: 7px;
-  background-color: rgba(169, 177, 214, 0.08);
-  border: 1px solid rgba(169, 177, 214, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  color: var(--text-muted);
-  opacity: 1;
-  font-family: var(--font-interface);
-  font-size: 12px;
-  font-weight: 520;
-  letter-spacing: 0.008em;
-  line-height: 1;
-  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -1546,26 +1370,20 @@ body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .Hyper
     color 140ms var(--ease-ui);
 }
 
-body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link .cm-underline,
-body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link.is-unresolved .cm-underline {
-  color: var(--text-muted);
-  opacity: 1;
-  text-decoration: none;
-}
-
-body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link:hover,
-body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link.is-unresolved:hover {
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-daily:not(.home-bento) button.lifeos-daily-nav-btn:hover {
   background-color: rgba(169, 177, 214, 0.16);
   border-color: rgba(169, 177, 214, 0.30);
   color: var(--text-normal);
-  opacity: 1;
-  text-decoration: none;
 }
 
-body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link:hover .cm-underline,
-body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link.is-unresolved:hover .cm-underline {
-  color: var(--text-normal);
-  text-decoration: none;
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-daily:not(.home-bento) button.lifeos-daily-nav-btn:focus:not(:focus-visible) {
+  outline: none;
+}
+
+body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6).note-daily:not(.home-bento) button.lifeos-daily-nav-btn:focus-visible {
+  outline: 2px solid var(--note-accent, var(--sphere-tech));
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--lo-focus-halo);
 }
 
 /* Structural calm H2 section headings with quiet left accent bar (no heavy borders) */
@@ -1583,9 +1401,6 @@ body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) h2 {
   border-bottom: none;
 }
 
-body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) + .el-h2 > h2 {
-  margin-top: 20px;
-}
 
 body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) h2::before {
   content: "";
@@ -1684,27 +1499,41 @@ body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) li.task-list-
   margin-bottom: 5px;
 }
 
-body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) li > strong:first-child,
-body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) li > p > strong:first-child {
-  color: var(--text-muted);
-  font-weight: 560;
-}
-
 body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-list-line {
   line-height: 1.55;
   padding-top: 2px;
   padding-bottom: 2px;
 }
 
-body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-list-line .cm-strong {
-  color: var(--text-muted);
-  font-weight: 560;
+@media (prefers-reduced-motion: reduce) {
+  body.theme-dark .note-daily :is(.cm-sizer, .markdown-preview-sizer),
+  body.theme-dark .markdown-preview-view.note-project:not(.home-bento) .metadata-add-button {
+    transition: none;
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) .el-h1 + .el-p:has(a.internal-link) > p > a.internal-link,
-  body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .HyperMD-header-1 + .cm-line:not(.cm-active) .cm-hmd-internal-link {
-    transition: none;
+@media (prefers-reduced-transparency: reduce) {
+  body.theme-dark .workspace-leaf-content[data-type="markdown"]:not(:has(.home-bento)) > .view-header,
+  body.theme-dark .markdown-preview-view:not(.home-bento),
+  body.theme-dark .markdown-source-view.mod-cm6:not(.home-bento) .cm-scroller {
+    background-color: var(--lifeos-bg-deep);
+  }
+
+  body.theme-dark .markdown-preview-view.is-readable-line-width:not(.home-bento):not(.area-hub) > .markdown-preview-sizer,
+  body.theme-dark .markdown-source-view.mod-cm6.is-readable-line-width:not(.home-bento):not(.area-hub) .cm-sizer,
+  body.theme-dark .area-hub .ah-header,
+  body.theme-dark .area-hub .bases-embed {
+    background-color: var(--lifeos-bg-base);
+    background-image: none;
+  }
+
+  body.theme-dark :is(.markdown-preview-view, .markdown-source-view.mod-cm6):is(.note-project, .note-resource):not(.home-bento) .metadata-container,
+  body.theme-dark .area-hub .ah-lv,
+  body.theme-dark .area-hub .ah-slug,
+  body.theme-dark .area-hub .ah-kpi,
+  body.theme-dark .area-hub .ah-slot-actions button.ah-action-btn,
+  body.theme-dark .area-hub a.ah-home-link {
+    background-color: var(--lifeos-bg-elev);
   }
 }
 /* #endregion */

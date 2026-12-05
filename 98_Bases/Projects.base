@@ -7,49 +7,40 @@ filters:
 formulas:
   card_title: file.asLink(if(note.title, note.title, file.basename))
   pct: if(tasks_total && tasks_total > 0, max(0, min(100, ((if(tasks_done, tasks_done, 0) / tasks_total) * 100).round())), 0)
-  prio_rank: if(priority == "Критичный" || priority == "1-critical", 1, if(priority == "Высокий" || priority == "2-high", 2, if(priority == "Средний" || priority == "3-medium", 3, if(priority == "Низкий" || priority == "4-low", 4, 9))))
+  prio_rank: if(priority == "Critical" || priority == "P1" || priority == "1-critical", 1, if(priority == "High" || priority == "P2" || priority == "2-high", 2, if(priority == "Medium" || priority == "P3" || priority == "3-medium", 3, if(priority == "Low" || priority == "P4" || priority == "4-low", 4, 9))))
   status_rank: if(status == "Active", 1, if(status == "Backlog", 2, if(status == "Paused", 3, if(status == "Done", 4, if(status == "Archived", 5, 9)))))
   sphere_key: if(!area, "", if(area.isType("link") && area.asFile(), area.asFile().basename.lower(), area.toString().lower()))
-  sphere_badge: html(if(formula.sphere_key.contains("tech"), "<span class='lo-badge' data-sphere='tech'>Технологии</span>", if(formula.sphere_key.contains("career"), "<span class='lo-badge' data-sphere='career'>Карьера</span>", if(formula.sphere_key.contains("study"), "<span class='lo-badge' data-sphere='study'>Обучение</span>", if(formula.sphere_key.contains("health"), "<span class='lo-badge' data-sphere='health'>Здоровье</span>", if(formula.sphere_key.contains("hobby"), "<span class='lo-badge' data-sphere='hobby'>Хобби</span>", if(formula.sphere_key.contains("life"), "<span class='lo-badge' data-sphere='life'>Жизнь</span>", "<span class='lo-dash'>—</span>")))))))
-  prio_badge: html(if(priority == "Критичный" || priority == "1-critical", "<span class='lo-badge' data-prio='critical'>Критичный</span>", if(priority == "Высокий" || priority == "2-high", "<span class='lo-badge' data-prio='high'>Высокий</span>", if(priority == "Средний" || priority == "3-medium", "<span class='lo-badge' data-prio='medium'>Средний</span>", if(priority == "Низкий" || priority == "4-low", "<span class='lo-badge' data-prio='low'>Низкий</span>", "<span class='lo-dash'>—</span>")))))
-  status_badge: html(if(status == "Active", "<span class='lo-badge' data-status='active'>Active</span>", if(status == "Backlog", "<span class='lo-badge' data-status='backlog'>Backlog</span>", if(status == "Paused", "<span class='lo-badge' data-status='paused'>Paused</span>", if(status == "Done", "<span class='lo-badge' data-status='done'>Done</span>", if(status == "Archived", "<span class='lo-badge' data-status='archived'>Archived</span>", "<span class='lo-dash'>—</span>"))))))
+  sphere_badge: html(if(formula.sphere_key.contains("tech"), "<span class='lo-badge' data-sphere='tech'>Tech</span>", if(formula.sphere_key.contains("career"), "<span class='lo-badge' data-sphere='career'>Career</span>", if(formula.sphere_key.contains("study"), "<span class='lo-badge' data-sphere='study'>Study</span>", if(formula.sphere_key.contains("health"), "<span class='lo-badge' data-sphere='health'>Health</span>", if(formula.sphere_key.contains("hobby"), "<span class='lo-badge' data-sphere='hobby'>Hobby</span>", if(formula.sphere_key.contains("life"), "<span class='lo-badge' data-sphere='life'>Life</span>", "<span class='lo-dash'>—</span>")))))))
   due_days: if(!due, 9999, ((number(date(due.toString())) - number(today())) / 86400000).round(0))
-  due_badge: html(if(status == "Done" || status == "Archived", "<span class='lo-badge' data-due='done'>Готово</span>", if(!due, "<span class='lo-dash'>—</span>", if(formula.due_days < 0, "<span class='lo-badge' data-due='overdue'>Просрочено · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", if(formula.due_days == 0, "<span class='lo-badge' data-due='today'>Сегодня · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", if(formula.due_days <= 7, "<span class='lo-badge' data-due='soon'>" + escapeHTML("" + formula.due_days) + " дн · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", "<span class='lo-badge' data-due='normal'>" + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>"))))))
-  packed_meta: html("<div class='bh-meta-row'>" + if(priority == "Критичный" || priority == "1-critical", "<span class='lo-badge' data-prio='critical'>Критичный</span>", if(priority == "Высокий" || priority == "2-high", "<span class='lo-badge' data-prio='high'>Высокий</span>", if(priority == "Средний" || priority == "3-medium", "<span class='lo-badge' data-prio='medium'>Средний</span>", if(priority == "Низкий" || priority == "4-low", "<span class='lo-badge' data-prio='low'>Низкий</span>", "")))) + if(status == "Done" || status == "Archived", "<span class='lo-badge' data-due='done'>Готово</span>", if(!due, "", if(formula.due_days < 0, "<span class='lo-badge' data-due='overdue'>Просрочено · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", if(formula.due_days == 0, "<span class='lo-badge' data-due='today'>Сегодня · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", if(formula.due_days <= 7, "<span class='lo-badge' data-due='soon'>" + escapeHTML("" + formula.due_days) + " дн · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", "<span class='lo-badge' data-due='normal'>" + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>"))))) + "</div>")
-  progress_bar: "html(\"<div class='bh-prog' aria-label='Прогресс: \" + escapeHTML(\"\" + formula.pct) + \"%'><div class='bh-prog-track'><div class='bh-prog-fill \" + if(formula.pct >= 80, \"is-high\", if(formula.pct >= 40, \"is-mid\", \"is-low\")) + \"' style='width:\" + escapeHTML(\"\" + formula.pct) + \"%'></div></div><span class='bh-prog-val'>\" + escapeHTML(\"\" + if(tasks_done, tasks_done, 0)) + \"/\" + escapeHTML(\"\" + if(tasks_total, tasks_total, 0)) + \" · \" + escapeHTML(\"\" + formula.pct) + \"%</span></div>\")"
+  packed_meta: html("<div class='bh-meta-row'>" + if(priority == "Critical" || priority == "P1" || priority == "1-critical", "<span class='lo-badge' data-prio='critical'>Critical</span>", if(priority == "High" || priority == "P2" || priority == "2-high", "<span class='lo-badge' data-prio='high'>High</span>", if(priority == "Medium" || priority == "P3" || priority == "3-medium", "<span class='lo-badge' data-prio='medium'>Medium</span>", if(priority == "Low" || priority == "P4" || priority == "4-low", "<span class='lo-badge' data-prio='low'>Low</span>", "")))) + if(status == "Done" || status == "Archived", "<span class='lo-badge' data-due='done'>Done</span>", if(!due, "", if(formula.due_days < 0, "<span class='lo-badge' data-due='overdue'>Overdue · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", if(formula.due_days == 0, "<span class='lo-badge' data-due='today'>Today · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", if(formula.due_days <= 7, "<span class='lo-badge' data-due='soon'>" + escapeHTML("" + formula.due_days) + "d · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", "<span class='lo-badge' data-due='normal'>" + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>"))))) + "</div>")
+  progress_bar: "html(\"<div class='bh-prog' aria-label='Progress: \" + escapeHTML(\"\" + formula.pct) + \"%'><div class='bh-prog-track'><div class='bh-prog-fill \" + if(formula.pct >= 80, \"is-high\", if(formula.pct >= 40, \"is-mid\", \"is-low\")) + \"' style='width:\" + escapeHTML(\"\" + formula.pct) + \"%'></div></div><span class='bh-prog-val'>\" + escapeHTML(\"\" + if(tasks_done, tasks_done, 0)) + \"/\" + escapeHTML(\"\" + if(tasks_total, tasks_total, 0)) + \" · \" + escapeHTML(\"\" + formula.pct) + \"%</span></div>\")"
 properties:
   file.name:
-    displayName: Файл
+    displayName: File
   note.title:
-    displayName: Проект
+    displayName: Project
   note.status:
-    displayName: Статус
+    displayName: Status
   note.area:
-    displayName: Сфера
+    displayName: Area
   note.priority:
-    displayName: Приоритет
+    displayName: Priority
   note.due:
-    displayName: Дедлайн
+    displayName: Due
   note.cover:
-    displayName: Обложка
+    displayName: Cover
   note.tasks_done:
-    displayName: Выполнено
+    displayName: Done
   note.tasks_total:
-    displayName: Всего
+    displayName: Total
   formula.card_title:
-    displayName: Проект
+    displayName: Project (link)
   formula.sphere_badge:
-    displayName: Сфера
-  formula.prio_badge:
-    displayName: Приоритет
-  formula.status_badge:
-    displayName: Статус
-  formula.due_badge:
-    displayName: Срок
+    displayName: Area (badge)
   formula.packed_meta:
-    displayName: Приоритет и срок
+    displayName: Priority & Due
   formula.progress_bar:
-    displayName: Прогресс
+    displayName: Progress
 views:
   - type: cards
     name: Active Cards
@@ -71,10 +62,6 @@ views:
     cardSize: 200
   - type: kanban
     name: Kanban
-    filters:
-      and:
-        - status
-        - status != ""
     groupBy:
       property: status
       direction: ASC
@@ -84,6 +71,7 @@ views:
       - Paused
       - Done
       - Archived
+      - 
     order:
       - formula.card_title
       - formula.sphere_badge
@@ -99,11 +87,11 @@ views:
     name: All Projects
     order:
       - file.name
-      - formula.status_badge
-      - formula.sphere_badge
-      - formula.prio_badge
+      - status
+      - area
+      - priority
       - formula.progress_bar
-      - formula.due_badge
+      - due
       - tasks_done
       - tasks_total
     sort:
@@ -115,10 +103,10 @@ views:
       tasks_done: Sum
       tasks_total: Sum
     columnSize:
-      formula.status_badge: 98
-      formula.sphere_badge: 128
-      formula.prio_badge: 112
+      note.status: 96
+      note.area: 128
+      note.priority: 112
       formula.progress_bar: 165
-      formula.due_badge: 126
+      note.due: 116
       note.tasks_done: 86
       note.tasks_total: 74

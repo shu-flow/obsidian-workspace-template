@@ -1,22 +1,22 @@
 ---
 type: note
-title: "Еженедельный разбор"
+title: "Weekly Review"
 created: 2026-11-29
 ---
 
-Короткая спокойная сверка раз в неделю без перегрузки (5–7 минут).
+A calm weekly check-in without overload (5–7 minutes).
 
-## Чеклист разбора
+## Review Checklist
 
-- [ ] **Разобрать входящие ресурсы** — проставить `area`, перевести нужное в `Reading` или `Processed`, лишнее отправить в `Archived`.
-- [ ] **Проверить активные проекты** — закрыть выполненные шаги, наметить задачи на неделю (`⏳YYYY-MM-DD`) или перевести завершённые проекты в `Done`.
-- [ ] **Просмотреть незакрытые задачи** — на [[00_Home|Главной]] перенести важное на сегодня или спокойно снять `[-]` неактуальное.
-- [ ] **Проверить вложения (раз в месяц)** — заглянуть в [[99_Meta/Audit_Attachments|Аудит вложений]] и убрать неиспользуемые скриншоты.
+- [ ] **Process inbox resources** — assign `area`, move useful items to `Reading` or `Processed`, and archive the rest (`Archived`).
+- [ ] **Review active projects** — check off completed steps, schedule tasks for the week (`⏳YYYY-MM-DD`), or mark finished projects as `Done`.
+- [ ] **Review open tasks** — on [[00_Home|Home]], move important carryover tasks to today or calmly cancel `[-]` irrelevant ones.
+- [ ] **Audit attachments (monthly)** — open [[99_Meta/Audit_Attachments|Audit Attachments]] and remove unused screenshots.
 
-## Входящие ресурсы (`Inbox`)
+## Inbox Resources (`Inbox`)
 
 ![[98_Bases/Resources.base#Inbox Full]]
 
-## Проекты
+## Projects
 
 ![[98_Bases/Projects.base]]
