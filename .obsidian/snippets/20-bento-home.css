@@ -527,13 +527,13 @@ body.theme-dark:has(.workspace-leaf.mod-active .home-bento) .status-bar {
   scrollbar-width: thin;
 }
 
-.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] > .callout-content .bases-embed > .bases-view,
-.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] > .callout-content .bases-embed .bases-cards-container {
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] > .callout-content .bases-embed > .bases-view:not(:has(.bases-cards-group:not([style*="z-index: -1"]) > .bases-cards-item:nth-child(4))),
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] > .callout-content .bases-embed .bases-cards-container:not(:has(.bases-cards-group:not([style*="z-index: -1"]) > .bases-cards-item:nth-child(4))) {
   scrollbar-width: none;
 }
 
-.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] > .callout-content .bases-embed > .bases-view::-webkit-scrollbar,
-.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] > .callout-content .bases-embed .bases-cards-container::-webkit-scrollbar {
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] > .callout-content .bases-embed > .bases-view:not(:has(.bases-cards-group:not([style*="z-index: -1"]) > .bases-cards-item:nth-child(4)))::-webkit-scrollbar,
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] > .callout-content .bases-embed .bases-cards-container:not(:has(.bases-cards-group:not([style*="z-index: -1"]) > .bases-cards-item:nth-child(4)))::-webkit-scrollbar {
   display: none;
 }
 /* #endregion */

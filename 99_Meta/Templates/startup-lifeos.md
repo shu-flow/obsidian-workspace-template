@@ -536,7 +536,7 @@ const getShiftedIsoDate = (offsetDays = 0) => {
       let nextHeadingIdx = lines.length;
       for (let i = tasksHeadingIdx + 1; i < lines.length; i++) {
         if (checkFence(lines[i])) continue;
-        if (!inFence && /^#{1,6}\s/.test(lines[i])) {
+        if (!inFence && /^#{1,2}\s/.test(lines[i])) {
           nextHeadingIdx = i;
           break;
         }
@@ -2080,7 +2080,7 @@ if (!window.__lifeosCommandsRegistered) {
   const createEmptyAreaCounts = () => {
     const counts = {};
     for (const slug of SPHERE_SLUGS) {
-      counts[slug] = { activeProjects: 0, knowledgeCount: 0, resourcesCount: 0 };
+      counts[slug] = { activeProjects: 0, openProjects: 0, knowledgeCount: 0, resourcesCount: 0 };
     }
     return counts;
   };
@@ -2136,8 +2136,14 @@ if (!window.__lifeosCommandsRegistered) {
       for (const proj of allProjectPages) {
         const slug = resolvePageSphere(proj);
         const projBucket = slug && sphereAccum[slug] ? slug : "other";
-        if (slug && areaCounts[slug] && proj.status === "Active") {
-          areaCounts[slug].activeProjects++;
+        const projStatusNorm = String(proj.status || "").trim().toLowerCase();
+        if (slug && areaCounts[slug]) {
+          if (proj.status === "Active") {
+            areaCounts[slug].activeProjects++;
+          }
+          if (!["done", "archived", "archive"].includes(projStatusNorm)) {
+            areaCounts[slug].openProjects++;
+          }
         }
         if (slug) {
           const pPath = String(proj.file?.path || "").toLowerCase();
@@ -2276,6 +2282,7 @@ if (!window.__lifeosCommandsRegistered) {
         lvProgress: lvlInfo.lvProgress,
         fillRatio,
         activeProjects: areaCounts[slug].activeProjects,
+        openProjects: areaCounts[slug].openProjects,
         knowledgeCount: areaCounts[slug].knowledgeCount,
         resourcesCount: areaCounts[slug].resourcesCount
       };
@@ -2330,6 +2337,7 @@ if (!window.__lifeosCommandsRegistered) {
         lvProgress: baseLvl.lvProgress,
         fillRatio: 0,
         activeProjects: 0,
+        openProjects: 0,
         knowledgeCount: 0,
         resourcesCount: 0
       }

@@ -59,14 +59,18 @@ const resolvePageSphereFallback = (page) => {
 
 const getFallbackMetrics = () => {
   let activeProjects = 0;
+  let openProjects = 0;
   let knowledgeCount = 0;
   let resourcesCount = 0;
   try {
     const dvPlugin = app.plugins?.plugins?.dataview;
     const ready = dvPlugin?.index ? dvPlugin.index.initialized === true : true;
     if (ready) {
-      for (const p of dv.pages('"02_Projects"').where((x) => x.type === "project" && x.status === "Active")) {
-        if (resolvePageSphereFallback(p) === slug) activeProjects++;
+      for (const p of dv.pages('"02_Projects"').where((x) => x.type === "project")) {
+        if (resolvePageSphereFallback(p) !== slug) continue;
+        const st = String(p.status || "").trim().toLowerCase();
+        if (p.status === "Active") activeProjects++;
+        if (!["done", "archived", "archive"].includes(st)) openProjects++;
       }
       for (const k of dv.pages('"03_Knowledge"').where((x) => x.status !== "Archived" && x.status !== "Archive")) {
         if (resolvePageSphereFallback(k) === slug) knowledgeCount++;
@@ -93,6 +97,7 @@ const getFallbackMetrics = () => {
     lvProgress: 0,
     fillRatio: 0,
     activeProjects,
+    openProjects,
     knowledgeCount,
     resourcesCount
   };
@@ -261,7 +266,12 @@ const renderHeader = () => {
   const recentVal = Number(stats.recentPts ?? stats.recent) || 0;
   const capVal = Number(stats.cap) || RESONANCE_CAP;
   kpis.appendChild(createKpiPill(`${formatPts(recentVal)}/${capVal}`, "за 14д", { extraCls: "ah-kpi--rhythm" }));
-  kpis.appendChild(createKpiPill(Number(stats.activeProjects) || 0, "Проекты", { labelFirst: true }));
+  const activeProjectsCount = Number(stats.activeProjects) || 0;
+  const openProjectsCount = Number(stats.openProjects ?? stats.activeProjects) || 0;
+  const projectsPill = createKpiPill(openProjectsCount, "Проекты", { labelFirst: true });
+  projectsPill.setAttribute("aria-label", `Активных: ${activeProjectsCount} · Открытых: ${openProjectsCount}`);
+  projectsPill.setAttribute("data-tooltip-position", "bottom");
+  kpis.appendChild(projectsPill);
   kpis.appendChild(createKpiPill(Number(stats.knowledgeCount) || 0, "Знания", { labelFirst: true }));
   kpis.appendChild(createKpiPill(Number(stats.resourcesCount) || 0, "Ресурсы", { labelFirst: true }));
   main.appendChild(kpis);

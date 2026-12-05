@@ -1169,28 +1169,28 @@ body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"] {
 }
 
 /* Unified 00_Home.md dashed empty state across all 3 tables (including grouped Projects with 0 rows) */
-body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) {
+body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)) {
   padding: 12px 14px;
   box-sizing: border-box;
 }
 
-body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) .bases-thead {
+body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)) .bases-thead {
   display: none;
 }
 
-body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) .bases-tbody {
+body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)) .bases-tbody {
   height: auto;
   margin-bottom: 0;
   background-image: none;
 }
 
-body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) > .bases-table-container {
+body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)) > .bases-table-container {
   min-height: 40px;
   padding: 0;
   margin: 0;
 }
 
-body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) > .bases-table-container::after {
+body.theme-dark .area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)) > .bases-table-container::after {
   content: "Записей пока нет";
   display: flex;
   align-items: center;
@@ -1347,15 +1347,15 @@ body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-em
   padding: 0;
 }
 
-body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) {
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)) {
   padding: 8px 10px;
 }
 
-body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) > .bases-table-container {
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)) > .bases-table-container {
   min-height: 32px;
 }
 
-body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) > .bases-table-container::after {
+body.theme-dark .popover.hover-popover .markdown-preview-view.area-hub .bases-embed .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)) > .bases-table-container::after {
   min-height: 32px;
   padding: 6px 10px;
   font-size: 12px;

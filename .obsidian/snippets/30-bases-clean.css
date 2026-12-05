@@ -707,8 +707,8 @@ body.theme-dark .bases-view[data-view-type="table"] .bases-tbody .bases-td .valu
   opacity: 0.65;
 }
 
-/* Obsidian 1.15.1 Reading View grouped table collapse indicator fix */
-.markdown-preview-view .bases-view[data-view-type="table"] .bases-group-heading .collapse-indicator {
+/* Obsidian 1.15.1 grouped table collapse indicator fix */
+:is(.markdown-preview-view, .markdown-source-view.mod-cm6, .workspace-leaf-content[data-type="bases"]) .bases-view[data-view-type="table"] .bases-group-heading .collapse-indicator {
   position: static;
 }
 
@@ -724,7 +724,7 @@ body.theme-dark .bases-view[data-view-type="table"] .bases-tbody .bases-td .valu
   }
 }
 
-.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)):has(
   .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
 ) {
   background: transparent;
@@ -733,7 +733,7 @@ body.theme-dark .bases-view[data-view-type="table"] .bases-tbody .bases-td .valu
   overflow: visible;
 }
 
-.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)):has(
   .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
 ) > .bases-thead {
   height: 0 !important;
@@ -744,20 +744,20 @@ body.theme-dark .bases-view[data-view-type="table"] .bases-tbody .bases-td .valu
   pointer-events: none;
 }
 
-.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)):has(
   .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
 ) .bases-tbody {
   margin-bottom: 0;
   background-image: none;
 }
 
-.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)):has(
   .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
 ) > .bases-table-container {
   min-height: 44px;
 }
 
-.home-bento .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+.home-bento .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)):has(
   .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
 ) > .bases-table-container {
   padding: 0;
@@ -766,7 +766,7 @@ body.theme-dark .bases-view[data-view-type="table"] .bases-tbody .bases-td .valu
 }
 
 .bases-view[data-view-type="table"] > .bases-table-container:empty::after,
-.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+.bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)):has(
   .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
 ) > .bases-table-container::after {
   content: "Записей пока нет";
@@ -817,7 +817,7 @@ body.theme-dark .bases-view[data-view-type="table"] .bases-tbody .bases-td .valu
 }
 
 .home-bento .bases-view[data-view-type="table"] > .bases-table-container:empty::after,
-.home-bento .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):has(
+.home-bento .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)):has(
   .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
 ) > .bases-table-container::after,
 .home-bento .bases-embed .bases-view[data-view-type="cards"]:not(
