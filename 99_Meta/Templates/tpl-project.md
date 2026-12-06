@@ -2,12 +2,12 @@
 const projectTitle = tp.file.title;
 
 const areas = [
-  { label: "Tech", sphere: "tech", link: "[[01_Areas/Tech|Tech]]", cover: "[[99_Meta/Covers/area-tech.svg]]" },
-  { label: "Career", sphere: "career", link: "[[01_Areas/Career|Career]]", cover: "[[99_Meta/Covers/area-career.svg]]" },
-  { label: "Study", sphere: "study", link: "[[01_Areas/Study|Study]]", cover: "[[99_Meta/Covers/area-study.svg]]" },
-  { label: "Health", sphere: "health", link: "[[01_Areas/Health|Health]]", cover: "[[99_Meta/Covers/area-health.svg]]" },
-  { label: "Hobby", sphere: "hobby", link: "[[01_Areas/Hobby|Hobby]]", cover: "[[99_Meta/Covers/area-hobby.svg]]" },
-  { label: "Life", sphere: "life", link: "[[01_Areas/Life|Life]]", cover: "[[99_Meta/Covers/area-life.svg]]" }
+  { label: "Tech", sphere: "tech", link: "[[01_Areas/Tech|Tech]]", cover: "[[99_Meta/Covers/area-tech.webp]]" },
+  { label: "Career", sphere: "career", link: "[[01_Areas/Career|Career]]", cover: "[[99_Meta/Covers/area-career.webp]]" },
+  { label: "Study", sphere: "study", link: "[[01_Areas/Study|Study]]", cover: "[[99_Meta/Covers/area-study.webp]]" },
+  { label: "Health", sphere: "health", link: "[[01_Areas/Health|Health]]", cover: "[[99_Meta/Covers/area-health.webp]]" },
+  { label: "Hobby", sphere: "hobby", link: "[[01_Areas/Hobby|Hobby]]", cover: "[[99_Meta/Covers/area-hobby.webp]]" },
+  { label: "Life", sphere: "life", link: "[[01_Areas/Life|Life]]", cover: "[[99_Meta/Covers/area-life.webp]]" }
 ];
 
 const pickedArea = (await tp.system.suggester(

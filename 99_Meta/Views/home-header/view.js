@@ -193,6 +193,8 @@ addActionBtn(
   () => {
     updateGreetingAndDate();
     scheduleNextHeaderBoundary();
+    window.__lifeosRhythmCache = null;
+    window.__lifeosRhythm?.invalidate?.();
     refreshDataview();
   },
   { "aria-label": "Refresh data", "data-tooltip-position": "bottom" }

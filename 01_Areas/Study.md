@@ -5,7 +5,7 @@ subtitle: "Learning, reading, study notes, research, and knowledge synthesis."
 aliases:
   - Study
   - Learning & Study
-cover: "[[99_Meta/Covers/area-study.svg]]"
+cover: "[[99_Meta/Covers/area-study.webp]]"
 created: 2026-11-28
 focus: ""
 cssclasses: [area-hub, area-study]

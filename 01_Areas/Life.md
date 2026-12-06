@@ -5,7 +5,7 @@ subtitle: "Everyday logistics, finances, routines, order, and daily organization
 aliases:
   - Life
   - Home & Finance
-cover: "[[99_Meta/Covers/area-life.svg]]"
+cover: "[[99_Meta/Covers/area-life.webp]]"
 created: 2026-11-28
 focus: ""
 cssclasses: [area-hub, area-life]

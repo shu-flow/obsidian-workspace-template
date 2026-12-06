@@ -15,7 +15,7 @@ const LIFEOS_SCHEMA = {
       label: "Tech",
       target: "01_Areas/Tech",
       link: "[[01_Areas/Tech|Tech]]",
-      cover: "[[99_Meta/Covers/area-tech.svg]]"
+      cover: "[[99_Meta/Covers/area-tech.webp]]"
     },
     {
       key: "Career",
@@ -23,7 +23,7 @@ const LIFEOS_SCHEMA = {
       label: "Career",
       target: "01_Areas/Career",
       link: "[[01_Areas/Career|Career]]",
-      cover: "[[99_Meta/Covers/area-career.svg]]"
+      cover: "[[99_Meta/Covers/area-career.webp]]"
     },
     {
       key: "Study",
@@ -31,7 +31,7 @@ const LIFEOS_SCHEMA = {
       label: "Study",
       target: "01_Areas/Study",
       link: "[[01_Areas/Study|Study]]",
-      cover: "[[99_Meta/Covers/area-study.svg]]"
+      cover: "[[99_Meta/Covers/area-study.webp]]"
     },
     {
       key: "Health",
@@ -39,7 +39,7 @@ const LIFEOS_SCHEMA = {
       label: "Health",
       target: "01_Areas/Health",
       link: "[[01_Areas/Health|Health]]",
-      cover: "[[99_Meta/Covers/area-health.svg]]"
+      cover: "[[99_Meta/Covers/area-health.webp]]"
     },
     {
       key: "Hobby",
@@ -47,7 +47,7 @@ const LIFEOS_SCHEMA = {
       label: "Hobby",
       target: "01_Areas/Hobby",
       link: "[[01_Areas/Hobby|Hobby]]",
-      cover: "[[99_Meta/Covers/area-hobby.svg]]"
+      cover: "[[99_Meta/Covers/area-hobby.webp]]"
     },
     {
       key: "Life",
@@ -55,7 +55,7 @@ const LIFEOS_SCHEMA = {
       label: "Life",
       target: "01_Areas/Life",
       link: "[[01_Areas/Life|Life]]",
-      cover: "[[99_Meta/Covers/area-life.svg]]"
+      cover: "[[99_Meta/Covers/area-life.webp]]"
     }
   ],
   projectStatuses: [
@@ -579,22 +579,47 @@ const detectDailyTaskSection = (content, lineIdx) => {
   return currentSection;
 };
 
-const moveTaskBetweenDailySections = async (tfile, lineIdx, targetSection) => {
+const moveTaskBetweenDailySections = async (tfile, lineIdx, targetSection, expectedCleanText = "") => {
   const file = typeof tfile === "string" ? app.vault.getAbstractFileByPath(tfile) : tfile;
   if (!file || "children" in file) {
     throw new Error("Daily note file not found.");
   }
   const normalizedTarget = /^extra$/i.test(String(targetSection || "")) ? "Extra" : "Tasks";
+  const stripDates = (text) =>
+    String(text || "")
+      .replace(/\s*⏳\s*\d{4}-\d{2}-\d{2}/g, "")
+      .replace(/\s*✅\s*\d{4}-\d{2}-\d{2}/g, "")
+      .replace(/\s*📅\s*\d{4}-\d{2}-\d{2}/g, "")
+      .trim();
+  const hasExpected = typeof expectedCleanText === "string" && expectedCleanText.length > 0;
+  const matchesTaskLine = (line) => {
+    const m = String(line || "").match(/^\s*[-*+]\s+\[(.)\]\s+(.*)$/);
+    if (!m) return false;
+    if (!hasExpected) return true;
+    return m[1] === " " && stripDates(m[2]) === expectedCleanText;
+  };
   let moved = false;
   await app.vault.process(file, (content) => {
     const eol = content.includes("\r\n") ? "\r\n" : "\n";
     const lines = content.split(/\r?\n/);
-    if (!Number.isInteger(lineIdx) || lineIdx < 0 || lineIdx >= lines.length) return content;
-    const taskLine = lines[lineIdx];
-    if (!/^\s*[-*+]\s+\[.\]\s+/.test(taskLine)) return content;
-    if (detectDailyTaskSection(content, lineIdx) === normalizedTarget) return content;
+    let resolvedIdx = -1;
+    if (Number.isInteger(lineIdx) && lineIdx >= 0 && lineIdx < lines.length && matchesTaskLine(lines[lineIdx])) {
+      resolvedIdx = lineIdx;
+    } else if (hasExpected) {
+      const scanFence = createFenceTracker();
+      for (let i = 0; i < lines.length; i++) {
+        if (scanFence.check(lines[i])) continue;
+        if (!scanFence.isInFence() && matchesTaskLine(lines[i])) {
+          resolvedIdx = i;
+          break;
+        }
+      }
+    }
+    if (resolvedIdx === -1) return content;
+    const taskLine = lines[resolvedIdx];
+    if (detectDailyTaskSection(content, resolvedIdx) === normalizedTarget) return content;
 
-    lines.splice(lineIdx, 1);
+    lines.splice(resolvedIdx, 1);
     const bodyWithoutLine = lines.join(eol);
     if (normalizedTarget === "Extra") {
       const fence = createFenceTracker();

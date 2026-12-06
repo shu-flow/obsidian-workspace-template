@@ -5,7 +5,7 @@ subtitle: "Physical well-being, sleep, recovery, training, and energy levels."
 aliases:
   - Health
   - Health & Energy
-cover: "[[99_Meta/Covers/area-health.svg]]"
+cover: "[[99_Meta/Covers/area-health.webp]]"
 created: 2026-11-28
 focus: ""
 cssclasses: [area-hub, area-health]

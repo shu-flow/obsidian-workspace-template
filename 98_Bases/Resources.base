@@ -8,7 +8,7 @@ formulas:
   clean_link: file.asLink(if(note.title, note.title, file.basename.replace(/^\d{4}-\d{2}-\d{2}\s+/, "")))
   captured_short: if(note.created, date(note.created.toString()).format("DD.MM"), if(note.captured, date(note.captured.toString()).format("DD.MM"), file.ctime.format("DD.MM")))
   platform: if(!note.source, if(note.site, note.site, html("<span class='lo-dash'>—</span>")), if(note.source.toString().lower().contains("youtube.com") || note.source.toString().lower().contains("youtu.be"), "YouTube", if(note.source.toString().lower().contains("github.com"), "GitHub", if(note.source.toString().lower().contains("habr.com"), "Habr", if(note.source.toString().lower().contains("reddit.com"), "Reddit", note.source.toString().replace("https://", "").replace("http://", "").replace("www.", "").split("/")[0])))))
-  days_in_inbox: if(note.created, ((number(today()) - number(date(note.created.toString()))) / 86400000).round(0), if(note.captured, ((number(today()) - number(date(note.captured.toString()))) / 86400000).round(0), ((number(today()) - number(file.ctime)) / 86400000).round(0)))
+  days_in_inbox: if(note.created, ((number(today()) - number(date(note.created.toString()))) / 86400000).round(0), if(note.captured, ((number(today()) - number(date(note.captured.toString()))) / 86400000).round(0), max(0, ((number(today()) - number(file.ctime)) / 86400000).round(0))))
   status_rank: if(status == "Inbox", 1, if(status == "Reading" || status == "Active", 2, if(status == "Processed", 3, 9)))
   sphere_key: if(!area, "", if(area.isType("link") && area.asFile(), area.asFile().basename.lower(), area.toString().lower()))
   sphere_badge: html(if(formula.sphere_key.contains("tech"), "<span class='lo-badge' data-sphere='tech'>Tech</span>", if(formula.sphere_key.contains("career"), "<span class='lo-badge' data-sphere='career'>Career</span>", if(formula.sphere_key.contains("study"), "<span class='lo-badge' data-sphere='study'>Study</span>", if(formula.sphere_key.contains("health"), "<span class='lo-badge' data-sphere='health'>Health</span>", if(formula.sphere_key.contains("hobby"), "<span class='lo-badge' data-sphere='hobby'>Hobby</span>", if(formula.sphere_key.contains("life"), "<span class='lo-badge' data-sphere='life'>Life</span>", "<span class='lo-dash'>—</span>")))))))
@@ -97,6 +97,7 @@ views:
     name: Board
     filters:
       and:
+        - "!status.isEmpty()"
         - status != "Archive"
         - status != "Archived"
     groupBy:
@@ -106,7 +107,6 @@ views:
       - Inbox
       - Reading
       - Processed
-      - 
     order:
       - file.name
       - formula.platform

@@ -5,7 +5,7 @@ subtitle: "Career goals, professional craft, key outcomes, and long-term project
 aliases:
   - Career
   - Career & Work
-cover: "[[99_Meta/Covers/area-career.svg]]"
+cover: "[[99_Meta/Covers/area-career.webp]]"
 created: 2026-11-28
 focus: ""
 cssclasses: [area-hub, area-career]

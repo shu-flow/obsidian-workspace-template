@@ -1066,16 +1066,15 @@ const openPriorityPopover = (anchorBtn, item, { isCarryover = false } = {}) => {
         if (!tfile || "children" in tfile) {
           throw new Error(`File not found: ${item.filePath}`);
         }
-        const rawContent =
-          typeof app.vault.read === "function"
-            ? await app.vault.read(tfile)
-            : await app.vault.cachedRead(tfile);
-        const lines = rawContent.split(/\r?\n/);
-        const lineIdx = findTaskLineIndex(lines, item.line, item.cleanText, " ");
-        if (lineIdx === -1) {
+        const moved = await window.__lifeos.ops.moveTaskBetweenDailySections(
+          tfile,
+          item.line,
+          targetSec,
+          item.cleanText
+        );
+        if (!moved) {
           throw new Error("Task line not found in daily note.");
         }
-        await window.__lifeos.ops.moveTaskBetweenDailySections(tfile, lineIdx, targetSec);
         item.section = targetSec;
         window.__lifeosRhythmCache = null;
         window.__lifeosRhythm?.invalidate?.();
@@ -1340,37 +1339,53 @@ const renderTaskList = (parentEl, items, { isCarryover = false } = {}) => {
 
       moveBtn.addEventListener("click", async (e) => {
         e.preventDefault();
+        if (item.__saving) return;
         if (!window.__lifeos?.ops) {
           new Notice("LifeOS is initializing, try again in a second.");
           return;
         }
+        item.__saving = true;
         moveBtn.disabled = true;
         cancelBtn.disabled = true;
+        cb.disabled = true;
+        prioBtn.disabled = true;
         try {
           await moveTaskToDate(item, getShiftedIso(0));
         } catch (err) {
           moveBtn.disabled = false;
           cancelBtn.disabled = false;
+          cb.disabled = false;
+          prioBtn.disabled = false;
           console.error("LifeOS moveTaskToDate error:", err);
           new Notice(`Failed to move task: ${err?.message || err}`, 3500);
+        } finally {
+          item.__saving = false;
         }
       });
 
       cancelBtn.addEventListener("click", async (e) => {
         e.preventDefault();
+        if (item.__saving) return;
         if (!window.__lifeos?.ops) {
           new Notice("LifeOS is initializing, try again in a second.");
           return;
         }
+        item.__saving = true;
         moveBtn.disabled = true;
         cancelBtn.disabled = true;
+        cb.disabled = true;
+        prioBtn.disabled = true;
         try {
           await cancelTask(item);
         } catch (err) {
           moveBtn.disabled = false;
           cancelBtn.disabled = false;
+          cb.disabled = false;
+          prioBtn.disabled = false;
           console.error("LifeOS cancelTask error:", err);
           new Notice(`Failed to cancel task: ${err?.message || err}`, 3500);
+        } finally {
+          item.__saving = false;
         }
       });
     } else {
@@ -1403,13 +1418,16 @@ const renderTaskList = (parentEl, items, { isCarryover = false } = {}) => {
       postponeBtn.addEventListener("click", async (e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (item.__saving) return;
         if (!window.__lifeos?.ops) {
           new Notice("LifeOS is initializing, try again in a second.");
           return;
         }
+        item.__saving = true;
         postponeBtn.disabled = true;
         openBtn.disabled = true;
         cb.disabled = true;
+        prioBtn.disabled = true;
 
         const prevOpen = liveOpenCount;
         const removedIdx = todayTasks.indexOf(item);
@@ -1424,6 +1442,7 @@ const renderTaskList = (parentEl, items, { isCarryover = false } = {}) => {
           await moveTaskToDate(item, getShiftedIso(1));
           new Notice("Task postponed to tomorrow", 2200);
         } catch (err) {
+          item.__saving = false;
           if (removedIdx !== -1 && !todayTasks.includes(item)) {
             todayTasks.push(item);
             todayTasks.sort(compareTodayTasks);
@@ -1433,6 +1452,8 @@ const renderTaskList = (parentEl, items, { isCarryover = false } = {}) => {
           renderTasksPane();
           console.error("LifeOS moveTaskToDate error:", err);
           new Notice(`Failed to postpone to tomorrow: ${err?.message || err}`, 3500);
+        } finally {
+          item.__saving = false;
         }
       });
 

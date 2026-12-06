@@ -15,9 +15,9 @@ A local-first desktop LifeOS workspace template built on vanilla Obsidian Defaul
 - **Declarative Bento Dashboard:** A 22-line `00_Home.md` dashboard delegating UI rendering to standalone JS views (`99_Meta/Views/home-header/view.js`, `99_Meta/Views/home-today/view.js`) and a single shared runtime (`window.__lifeos` in `99_Meta/Templates/startup-lifeos.md`).
 - **Unified Priority System:** Inline `[P1]`–`[P4]` task priorities styled with vivid OKLCH tokens plus an interactive priority/section popover, paired with canonical `Critical / High / Medium / Low` YAML priorities across projects and Bases.
 - **Progression & Rhythm Analytics:** 100-level piecewise progression (`sao-piecewise`, `schemaVersion: 4`, weighted P1–P4 points, `3xP1/day` anti-inflation cap) combined with asymmetric 28-day EWMA `Rhythm` analytics and 6-sphere resonance rings.
-- **6 Area Hubs & Daily Notes:** Six sphere hubs (`01_Areas/`: Tech, Career, Study, Health, Hobby, Life) powered by `Obsidian Bases` (`98_Bases/`) and custom OKLCH SVG covers (`99_Meta/Covers/`), alongside full-height Daily Notes (`04_Daily/`) featuring non-editable DOM navigation (`<- Yesterday` / `Tomorrow ->`) and `Tasks` / `Extra` sections.
+- **6 Area Hubs & Daily Notes:** Six sphere hubs (`01_Areas/`: Tech, Career, Study, Health, Hobby, Life) powered by `Obsidian Bases` (`98_Bases/`) and custom Tokyo Night WebP covers (`99_Meta/Covers/`), alongside full-height Daily Notes (`04_Daily/`) featuring non-editable DOM navigation (`<- Yesterday` / `Tomorrow ->`) and `Tasks` / `Extra` sections.
 - **Modular OKLCH CSS Layer:** Six ordered snippets (`.obsidian/snippets/00-` through `40-`) governed by strict `!important` budgets (`0` in core/typography/notes, `11/15` in Bento, `35/85` in Bases) and 0 nested `backdrop-filter` rules.
-- **Built-In Regression Validator:** `99_Meta/Scripts/validate-lifeos.mjs` (**38/38 checks**) enforces JS syntax, DOM/CSS invariants, Bases schema integrity, and strict zero-Cyrillic hygiene (`i18n.zeroCyrillic`).
+- **Built-In Regression Validator:** `99_Meta/Scripts/validate-lifeos.mjs` (**39/39 checks**) enforces JS syntax, DOM/CSS invariants, Bases schema integrity, and strict zero-Cyrillic hygiene (`i18n.zeroCyrillic`).
 
 ## Quick Start
 

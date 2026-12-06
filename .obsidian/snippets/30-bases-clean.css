@@ -65,6 +65,21 @@
   transition: opacity 180ms var(--ease-ui);
 }
 
+.bases-cards-cover {
+  position: relative;
+  overflow: hidden;
+}
+
+:is(.bases-cards-cover, .bases-kanban-card-cover)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image: linear-gradient(180deg, transparent 55%, rgba(22, 22, 30, 0.72) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
 :is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bases-cards-cover {
   border-radius: 9px 9px 0 0;
   overflow: hidden;
@@ -102,12 +117,38 @@ body.theme-dark :is(.bases-view[data-view-name="Active Cards"], .home-bento .bas
   }
 }
 
-.bases-view[data-view-name="Active Cards"] .bases-cards-property:is(
+:is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bases-cards-property:is(
   [data-property^="formula.packed"],
+  [data-property="formula.kanban_meta"],
   [data-property="formula.progress_bar"]
 ) .bases-cards-line {
+  display: flex;
+  align-items: center;
   overflow: visible;
   width: 100%;
+  height: auto;
+  min-height: 24px;
+  line-height: normal;
+}
+
+:is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bases-cards-property:is(
+  [data-property^="formula.packed"],
+  [data-property="formula.kanban_meta"],
+  [data-property="formula.progress_bar"]
+) .bases-rendered-value {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 2px var(--size-4-2);
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+:is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bh-meta-row {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  --lo-badge-alpha: 35%;
 }
 /* #endregion */
 
@@ -130,6 +171,7 @@ body.theme-dark :is(.bases-view[data-view-name="Active Cards"], .home-bento .bas
 
 .bh-prog-track {
   flex: 1 1 auto;
+  min-width: 40px;
   height: 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
@@ -160,9 +202,9 @@ body.theme-dark :is(.bases-view[data-view-name="Active Cards"], .home-bento .bas
 
 .bh-prog-val {
   flex: 0 0 auto;
-  font-family: var(--font-monospace);
-  font-size: 11.5px;
-  font-weight: 520;
+  font-family: var(--font-interface);
+  font-size: 12px;
+  font-weight: 500;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
@@ -170,11 +212,34 @@ body.theme-dark :is(.bases-view[data-view-name="Active Cards"], .home-bento .bas
 }
 /* #endregion */
 
-/* #region 4: Opt-in |auto-grid for 2-4 Project Cards */
+/* #region 4: Opt-in |auto-grid for Compact 3x2 Project Cards */
+.bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] {
+  --bases-view-padding: 0px;
+  --bases-embed-padding: 0px;
+  --bases-cards-container-padding: 0px;
+  padding: 0;
+  margin: 0;
+}
+
 .bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-container {
+  --bases-cards-container-padding: 0px;
   height: auto !important;
   min-height: 0;
+  padding: 0;
+  margin: 0;
   position: relative;
+}
+
+.bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-group-heading[style*="z-index: -1"] {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-group-heading:empty {
+  display: none;
 }
 
 .bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]):not(:empty) {
@@ -185,9 +250,10 @@ body.theme-dark :is(.bases-view[data-view-name="Active Cards"], .home-bento .bas
   width: 100% !important;
   height: auto !important;
   display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 12px;
-  padding: 2px 2px 4px 2px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 4px 2px 4px 2px;
 }
 
 .bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]) > .bases-cards-item:not([style*="z-index: -1"]) {
@@ -201,22 +267,22 @@ body.theme-dark :is(.bases-view[data-view-name="Active Cards"], .home-bento .bas
   contain: layout style;
   display: flex;
   flex-direction: column;
-  padding: 0 0 10px 0;
+  padding: 0 0 8px 0;
   gap: 6px;
 }
 
 .bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]) .bases-cards-cover {
-  position: static !important;
+  position: relative !important;
   top: auto;
   inset-inline: auto;
   width: 100% !important;
-  height: 80px !important;
-  min-height: 80px;
+  height: 75px !important;
+  min-height: 75px;
   border-radius: 9px 9px 0 0;
   overflow: hidden;
   background-size: cover;
-  background-position: center center;
-  margin-bottom: 4px;
+  background-position: center 42%;
+  margin-bottom: 0;
   flex: 0 0 auto;
 }
 
@@ -242,6 +308,45 @@ body.theme-dark :is(.bases-view[data-view-name="Active Cards"], .home-bento .bas
   height: auto !important;
   box-sizing: border-box;
   overflow: visible;
+}
+
+.bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-property:is(.mod-title, [data-property="formula.card_title"]) .bases-cards-line {
+  display: block;
+  -webkit-line-clamp: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  height: 22px;
+  line-height: 22px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-property:is(.mod-title, [data-property="formula.card_title"]) .bases-rendered-value {
+  padding: 0 8px;
+  line-height: 22px;
+}
+
+.bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-property:is(
+  [data-property^="formula.packed"],
+  [data-property="formula.kanban_meta"],
+  [data-property="formula.progress_bar"]
+) .bases-cards-line {
+  min-height: 22px;
+}
+
+.bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bases-cards-property:is(
+  [data-property^="formula.packed"],
+  [data-property="formula.kanban_meta"],
+  [data-property="formula.progress_bar"]
+) .bases-rendered-value {
+  padding: 0 8px;
+}
+
+.bases-embed[alt~="auto-grid"] .bases-view[data-view-type="cards"] .bh-meta-row {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  min-height: 22px;
 }
 /* #endregion */
 
@@ -999,27 +1104,209 @@ body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view
   box-shadow: none;
 }
 
-body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view-type="kanban"] {
-  --bases-cards-container-background: transparent;
-  --bases-cards-background: color-mix(in oklch, var(--lifeos-bg-base) 76%, transparent);
+body.theme-dark .bases-view[data-view-type="kanban"] {
+  --bases-kanban-container-background: transparent;
+  --bases-kanban-container-gap: 12px;
+  --bases-kanban-column-background: color-mix(in oklch, var(--lifeos-bg-base) 56%, transparent);
+  --bases-kanban-column-radius: 10px;
+  --bases-kanban-card-background: color-mix(in oklch, var(--lifeos-bg-base) 88%, transparent);
+  --bases-kanban-card-radius: 10px;
+  --bases-kanban-cover-background: rgba(22, 22, 30, 0.65);
+  --bases-kanban-line-height: 26px;
+  --lo-badge-alpha: 35%;
+  contain: layout style paint;
 }
 
-body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view-type="kanban"] :is(
-  .bases-kanban-column,
-  .bases-board-column,
-  .bases-cards-group
-) {
-  background-color: color-mix(in oklch, var(--lifeos-bg-base) 56%, transparent);
-  border: 1px solid var(--lifeos-border-subtle);
-  border-radius: 10px;
+/* Equal full-width columns (override inline width/inset via flex + static, 0 !important) */
+body.theme-dark .bases-view[data-view-type="kanban"] .bases-kanban-container {
+  display: flex;
+  align-items: stretch;
+  min-width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  contain: layout style paint;
 }
 
-body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view-type="kanban"] :is(
-  .bases-kanban-card,
-  .bases-cards-item
-) {
-  background-color: color-mix(in oklch, var(--lifeos-bg-base) 78%, transparent);
+body.theme-dark .bases-view[data-view-type="kanban"] .bases-kanban-column:not([style*="z-index: -1"]) {
+  position: static;
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
   border: 1px solid var(--lifeos-border-subtle);
+  contain: layout style paint;
+}
+
+body.theme-dark .bases-embed .bases-view[data-view-type="kanban"] .bases-kanban-container {
+  max-width: none;
+}
+
+body.theme-dark .bases-embed .bases-view[data-view-type="kanban"] .bases-kanban-column:not([style*="z-index: -1"]) {
+  min-width: 170px;
+}
+
+/* GPU-isolated drag ghost & zero mask/transition overhead while dragging */
+body.theme-dark .drag-reorder-ghost {
+  contain: layout style paint;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  isolation: isolate;
+}
+
+body.theme-dark .drag-reorder-ghost,
+body.theme-dark .drag-reorder-ghost * {
+  transition: none;
+}
+
+body.theme-dark.is-grabbing .bases-view[data-view-type="kanban"] .bases-kanban-column-content {
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+body.theme-dark.is-grabbing .bases-view[data-view-type="kanban"] :is(.bases-kanban-card, .bases-kanban-column) {
+  transition: none;
+}
+
+body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .bases-kanban-card {
+  border: 1px solid var(--lifeos-border-subtle);
+  padding: 8px 0 8px;
+  gap: 6px;
+}
+
+body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .bases-kanban-card-cover {
+  border-radius: var(--bases-kanban-card-radius) var(--bases-kanban-card-radius) 0 0;
+}
+
+body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .bases-kanban-card-label {
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* Hide labels at view level on Projects Kanban so hidden z-index:-1 tester measures 0px label height */
+body.theme-dark .bases-view[data-view-type="kanban"]:is(
+  [data-view-name="Kanban"],
+  [data-view-name="Projects Kanban"]
+) .bases-kanban-card-label,
+body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .bases-kanban-card-property:is(
+  .mod-title,
+  [data-property="formula.card_title"],
+  [data-property="file.name"],
+  [data-property="formula.sphere_badge"],
+  [data-property="formula.packed_meta"],
+  [data-property="formula.kanban_meta"],
+  [data-property="formula.prio_badge"],
+  [data-property="formula.due_badge"],
+  [data-property="formula.progress_bar"]
+) .bases-kanban-card-label {
+  display: none;
+}
+
+body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .bases-kanban-card-line,
+body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .bases-kanban-card-line .bases-rendered-value {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .bases-kanban-card-property:is(
+  .mod-title,
+  [data-property="formula.card_title"],
+  [data-property="file.name"]
+) .bases-kanban-card-line {
+  white-space: normal;
+  height: auto;
+  min-height: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-normal);
+  text-shadow: var(--lifeos-text-shadow-heading);
+}
+
+body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .bases-kanban-card-property:is(
+  .mod-title,
+  [data-property="formula.card_title"],
+  [data-property="file.name"]
+) .bases-rendered-value {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+  padding: 1px var(--size-4-2);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  word-break: normal;
+  overflow-wrap: break-word;
+  color: var(--text-normal);
+}
+
+body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .bases-kanban-card-property:is(
+  .mod-title,
+  [data-property="formula.card_title"],
+  [data-property="file.name"]
+) a.internal-link {
+  color: var(--text-normal);
+  text-decoration: none;
+}
+
+body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .bases-kanban-card-property:is(
+  [data-property="formula.sphere_badge"],
+  [data-property="formula.packed_meta"],
+  [data-property="formula.kanban_meta"],
+  [data-property="formula.prio_badge"],
+  [data-property="formula.due_badge"],
+  [data-property="formula.progress_bar"]
+) {
+  display: flex;
+  align-items: center;
+  overflow: visible;
+}
+
+body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .bases-kanban-card-property:is(
+  [data-property="formula.sphere_badge"],
+  [data-property="formula.packed_meta"],
+  [data-property="formula.kanban_meta"],
+  [data-property="formula.prio_badge"],
+  [data-property="formula.due_badge"],
+  [data-property="formula.progress_bar"]
+) .bases-kanban-card-line {
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  width: 100%;
+  height: auto;
+  min-height: 24px;
+  line-height: normal;
+}
+
+body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .bases-kanban-card-property:is(
+  [data-property="formula.sphere_badge"],
+  [data-property="formula.packed_meta"],
+  [data-property="formula.kanban_meta"],
+  [data-property="formula.prio_badge"],
+  [data-property="formula.due_badge"],
+  [data-property="formula.progress_bar"]
+) .bases-rendered-value {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 2px var(--size-4-2);
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .lo-badge {
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .bh-meta-row {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  row-gap: 4px;
 }
 /* #endregion */
 
@@ -1052,6 +1339,10 @@ body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view
     --bases-cards-background: var(--tn-bg-elevated);
   }
 
+  :is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bh-meta-row {
+    --lo-badge-alpha: 100%;
+  }
+
   body.theme-dark .workspace-leaf-content[data-type="bases"] > .view-header,
   body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-header,
   body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view {
@@ -1062,18 +1353,10 @@ body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view
     --los-tbl-surface: var(--lifeos-bg-deep);
   }
 
-  body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view-type="kanban"] {
-    --bases-cards-background: var(--lifeos-bg-base);
-  }
-
-  body.theme-dark .workspace-leaf-content[data-type="bases"] .bases-view[data-view-type="kanban"] :is(
-    .bases-kanban-column,
-    .bases-board-column,
-    .bases-cards-group,
-    .bases-kanban-card,
-    .bases-cards-item
-  ) {
-    background-color: var(--lifeos-bg-base);
+  body.theme-dark .bases-view[data-view-type="kanban"] {
+    --bases-kanban-column-background: var(--lifeos-bg-base);
+    --bases-kanban-card-background: var(--lifeos-bg-base);
+    --lo-badge-alpha: 100%;
   }
 }
 /* #endregion */

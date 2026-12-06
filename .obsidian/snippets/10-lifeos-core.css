@@ -1329,6 +1329,10 @@ body.theme-dark [data-sphere="life"] { --sphere-color: var(--sphere-life); }
     color 140ms var(--ease-ui);
 }
 
+.lo-badge:empty {
+  display: none;
+}
+
 /* 6 Spheres: 6x6 dot */
 .lo-badge[data-sphere] {
   --lo-badge-accent: var(--sphere-color);

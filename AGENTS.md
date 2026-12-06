@@ -12,10 +12,10 @@
 - Project statuses are exact Title Case: `Active`, `Backlog`, `Paused`, `Done`, `Archived`.
 - Contracts & invariants:
   - Keep `## Tasks` exact in `04_Daily/*.md` (used by `+ Task` / `Alt+T`).
-  - Keep `window.__lifeosRhythm` (in `startup-lifeos.md`) and `window.__lifeosRhythmCache` (in `00_Home.md`) consistent without breaking the home 14d/28d chart.
+  - Keep `window.__lifeosRhythm` (in `startup-lifeos.md`) and `window.__lifeosRhythmCache` (in `99_Meta/Views/home-today/view.js`) consistent without breaking the home 14d/28d chart.
   - Forbid legacy keys (`area_code`, `banner`, `icon`), deprecated JS `.contains()` (use `.includes()`), and `aria-label` on SVG (`aria-hidden="true"` only).
   - Project import schema (`02_Projects/<Name>.md`):
-    - Required YAML: `type: project`, `title`, `area: "[[01_Areas/<Slug>|<Sphere>]]"`, `cover: "[[99_Meta/Covers/area-<slug>.svg]]"`, `status` (`Active`|`Backlog`|`Paused`|`Done`|`Archived`), `priority` (`Critical`|`High`|`Medium`|`Low`), `created: YYYY-MM-DD`, `due` (optional `YYYY-MM-DD`, emitted empty as `due:` when unset), `tasks_done: 0`, `tasks_total: 0`, `tasks_uncompleted: 0`, `cssclasses: [note-project, sphere-<slug>]`.
+    - Required YAML: `type: project`, `title`, `area: "[[01_Areas/<Slug>|<Sphere>]]"`, `cover: "[[99_Meta/Covers/area-<slug>.webp]]"`, `status` (`Active`|`Backlog`|`Paused`|`Done`|`Archived`), `priority` (`Critical`|`High`|`Medium`|`Low`), `created: YYYY-MM-DD`, `due` (optional `YYYY-MM-DD`, emitted empty as `due:` when unset), `tasks_done: 0`, `tasks_total: 0`, `tasks_uncompleted: 0`, `cssclasses: [note-project, sphere-<slug>]`.
     - Required body sections: `## Tasks` (for `+ Task` / `Alt+T` append and `task-count`) and `## Related Notes` with `![[98_Bases/Related.base]]`.
     - Visibility: `Active` projects appear on `00_Home.md` (Active Cards) and in `+ Task` destination picker; `Paused`/`Backlog` appear in area hubs (`openProjects`) and `98_Bases/Projects.base` (not on Home).
     - Keep `###` subheadings inside `## Tasks` safe (task append stops only at `^#{1,2}\s`).

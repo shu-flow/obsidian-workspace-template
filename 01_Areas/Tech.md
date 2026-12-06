@@ -5,7 +5,7 @@ subtitle: "Systems, AI automation, tooling, and personal software architecture."
 aliases:
   - Tech
   - Tech & Code
-cover: "[[99_Meta/Covers/area-tech.svg]]"
+cover: "[[99_Meta/Covers/area-tech.webp]]"
 created: 2026-11-28
 focus: ""
 cssclasses: [area-hub, area-tech]

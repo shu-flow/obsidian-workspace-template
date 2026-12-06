@@ -17,8 +17,8 @@ formulas:
   sphere_key: if(!area, "", if(area.isType("link") && area.asFile(), area.asFile().basename.lower(), area.toString().lower()))
   prio_badge: html(if(priority == "Critical" || priority == "P1" || priority == "1-critical", "<span class='lo-badge' data-prio='critical'>Critical</span>", if(priority == "High" || priority == "P2" || priority == "2-high", "<span class='lo-badge' data-prio='high'>High</span>", if(priority == "Medium" || priority == "P3" || priority == "3-medium", "<span class='lo-badge' data-prio='medium'>Medium</span>", if(priority == "Low" || priority == "P4" || priority == "4-low", "<span class='lo-badge' data-prio='low'>Low</span>", "<span class='lo-dash'>—</span>")))))
   status_badge: html(if(status == "Active" || status == "active", "<span class='lo-badge' data-status='active'>Active</span>", if(status == "Backlog" || status == "backlog", "<span class='lo-badge' data-status='backlog'>Backlog</span>", if(status == "seed" || status == "Seed", "<span class='lo-badge' data-status='backlog'>Seed</span>", if(status == "Paused" || status == "paused", "<span class='lo-badge' data-status='paused'>Paused</span>", if(status == "Done" || status == "done", "<span class='lo-badge' data-status='done'>Done</span>", if(status == "evergreen" || status == "Evergreen", "<span class='lo-badge' data-status='done'>Evergreen</span>", if(status == "Archived" || status == "archived" || status == "Archive", "<span class='lo-badge' data-status='archived'>Archived</span>", if(status == "Inbox" || status == "inbox", "<span class='lo-badge' data-res-status='inbox'>Inbox</span>", if(status == "Reading" || status == "reading", "<span class='lo-badge' data-res-status='reading'>Reading</span>", if(status == "Processed" || status == "processed", "<span class='lo-badge' data-res-status='processed'>Processed</span>", "<span class='lo-dash'>—</span>")))))))))))
-  due_days: if(!due, 9999, ((number(date(due.toString())) - number(today())) / 86400000).round(0))
-  due_badge: html(if(status == "Done" || status == "Archived", "<span class='lo-badge' data-due='done'>Done</span>", if(!due, "<span class='lo-dash'>—</span>", if(formula.due_days < 0, "<span class='lo-badge' data-due='overdue'>Overdue · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", if(formula.due_days == 0, "<span class='lo-badge' data-due='today'>Today · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", if(formula.due_days <= 7, "<span class='lo-badge' data-due='soon'>" + escapeHTML("" + formula.due_days) + "d · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", "<span class='lo-badge' data-due='normal'>" + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>"))))))
+  due_days: if(!due || due.isEmpty(), 9999, ((number(date(due.toString())) - number(today())) / 86400000).round(0))
+  due_badge: html(if(status == "Done" || status == "Archived", "<span class='lo-badge' data-due='done'>Done</span>", if(!due || due.isEmpty(), "<span class='lo-dash'>—</span>", if(formula.due_days < 0, "<span class='lo-badge' data-due='overdue'>Overdue · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", if(formula.due_days == 0, "<span class='lo-badge' data-due='today'>Today · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", if(formula.due_days <= 7, "<span class='lo-badge' data-due='soon'>" + escapeHTML("" + formula.due_days) + "d · " + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>", "<span class='lo-badge' data-due='normal'>" + escapeHTML(date(due.toString()).format("DD.MM")) + "</span>"))))))
   progress_bar: "html(\"<div class='bh-prog' aria-label='Progress: \" + escapeHTML(\"\" + formula.pct) + \"%'><div class='bh-prog-track'><div class='bh-prog-fill is-sphere' style='width:\" + escapeHTML(\"\" + formula.pct) + \"%'></div></div><span class='bh-prog-val'>\" + escapeHTML(\"\" + if(tasks_done, tasks_done, 0)) + \"/\" + escapeHTML(\"\" + if(tasks_total, tasks_total, 0)) + \" · \" + escapeHTML(\"\" + formula.pct) + \"%</span></div>\")"
 properties:
   file.name:
@@ -108,6 +108,7 @@ views:
     filters:
       and:
         - file.inFolder("02_Projects")
+        - '!note.status.isEmpty()'
         - note.status != "Archived"
         - note.status != "Archive"
         - note.status != "archived"
@@ -119,7 +120,6 @@ views:
       - Active
       - Paused
       - Done
-      - null
     order:
       - file.name
       - formula.prio_badge

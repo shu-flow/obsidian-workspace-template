@@ -5,7 +5,7 @@ subtitle: "Creativity, visual experiments, ideas, and personal passions."
 aliases:
   - Hobby
   - Creativity & Hobby
-cover: "[[99_Meta/Covers/area-hobby.svg]]"
+cover: "[[99_Meta/Covers/area-hobby.webp]]"
 created: 2026-11-28
 focus: ""
 cssclasses: [area-hub, area-hobby]

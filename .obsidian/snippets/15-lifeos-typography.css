@@ -68,12 +68,16 @@ body.theme-dark :is(
   .status-bar,
   .view-header,
   .workspace-tab-header-inner-title,
-  .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"]
+  .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"],
+  .workspace-split.mod-root .workspace-leaf-content[data-type="bases"]
 ) {
   text-shadow: var(--lifeos-text-shadow-body);
 }
 
-body.theme-dark .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] :is(
+body.theme-dark .workspace-split.mod-root :is(
+  .workspace-leaf-content[data-type="markdown"],
+  .workspace-leaf-content[data-type="bases"]
+) :is(
   code,
   pre,
   .cm-inline-code,
@@ -90,6 +94,7 @@ body.theme-dark :is(
   .tree-item-flair,
   .metadata-container,
   .bases-view[data-view-type="table"],
+  .bases-view[data-view-type="kanban"],
   .lifeos-date-value,
   .lifeos-cal-year-btn,
   .lifeos-cal-day,

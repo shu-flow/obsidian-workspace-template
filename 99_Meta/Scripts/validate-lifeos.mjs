@@ -26,6 +26,21 @@ const listRelFiles = (relDir, ext) => {
     .map((f) => path.posix.join(relDir, f));
 };
 
+const walkRelFiles = (relDir) => {
+  const full = path.join(VAULT_ROOT, relDir);
+  if (!fs.existsSync(full)) return [];
+  const out = [];
+  for (const entry of fs.readdirSync(full, { withFileTypes: true })) {
+    const childRel = path.posix.join(relDir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walkRelFiles(childRel));
+    } else {
+      out.push(childRel);
+    }
+  }
+  return out;
+};
+
 const stripCssComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
 const extractCssRules = (css) => {
@@ -425,13 +440,12 @@ if (!typoCss.includes('[data-property-key="tasks_uncompleted"]')) {
 }
 ok("40-lifeos-notes.css Reading View .note-project Properties grid, Area Hub showcase, 0 backdrop-filter & Hover Preview isolation verified");
 
-// 7. No legacy sphere hex outside 10-lifeos-core.css & aligned SVG covers
+// 7. No legacy sphere hex outside 10-lifeos-core.css, binary WebP covers & zero stale area-*.svg refs
 const legacyHexRe = /#(?:38bdf8|a855f7|f59e0b|22c55e|ec4899|94a3b8)\b/i;
 const filesToScanHex = [
   "00_Home.md",
   ...listRelFiles("01_Areas", ".md"),
   ...listRelFiles("99_Meta/Templates", ".md"),
-  ...listRelFiles("99_Meta/Covers", ".svg"),
   ".obsidian/snippets/15-lifeos-typography.css",
   ".obsidian/snippets/20-bento-home.css",
   ".obsidian/snippets/30-bases-clean.css",
@@ -443,24 +457,65 @@ for (const rel of filesToScanHex) {
     fail(`${rel} legacy sphere hex`, "Found hardcoded sphere hex color");
   }
 }
-const coverExpectations = {
-  "99_Meta/Covers/area-tech.svg": { hex: "#0ecafb", label: "TECH" },
-  "99_Meta/Covers/area-career.svg": { hex: "#f0bc12", label: "CAREER" },
-  "99_Meta/Covers/area-study.svg": { hex: "#ba98fe", label: "STUDY" },
-  "99_Meta/Covers/area-health.svg": { hex: "#51dd83", label: "HEALTH" },
-  "99_Meta/Covers/area-hobby.svg": { hex: "#fe8863", label: "HOBBY" },
-  "99_Meta/Covers/area-life.svg": { hex: "#fe79b9", label: "LIFE" }
-};
-for (const [rel, exp] of Object.entries(coverExpectations)) {
-  const txt = readRel(rel) || "";
-  if (!txt.toLowerCase().includes(exp.hex)) {
-    fail(`${rel} palette`, `Expected OKLCH sRGB color ${exp.hex}`);
+const expectedWebpCovers = [
+  "99_Meta/Covers/area-tech.webp",
+  "99_Meta/Covers/area-career.webp",
+  "99_Meta/Covers/area-study.webp",
+  "99_Meta/Covers/area-health.webp",
+  "99_Meta/Covers/area-hobby.webp",
+  "99_Meta/Covers/area-life.webp"
+];
+const MAX_COVER_BYTES = 100 * 1024;
+let coversFailed = false;
+for (const rel of expectedWebpCovers) {
+  const full = path.join(VAULT_ROOT, rel);
+  if (!fs.existsSync(full)) {
+    coversFailed = true;
+    fail("covers.webpBinary", `Missing ${rel}`);
+    continue;
   }
-  if (!txt.includes(exp.label)) {
-    fail(`${rel} label`, `Expected 1-word label ${exp.label}`);
+  const buf = fs.readFileSync(full);
+  const isRiffWebp =
+    buf.length >= 12 &&
+    buf.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buf.subarray(8, 12).toString("ascii") === "WEBP";
+  if (!isRiffWebp) {
+    coversFailed = true;
+    fail("covers.webpBinary", `${rel} has invalid RIFF....WEBP header`);
+  }
+  if (buf.length > MAX_COVER_BYTES) {
+    coversFailed = true;
+    fail("covers.webpBinary", `${rel} exceeds 100 KB (${buf.length} bytes)`);
   }
 }
-ok("0 legacy sphere hex colors & all 6 SVG covers match OKLCH sphere palette");
+if (!coversFailed) {
+  ok("covers.webpBinary: all 6 area-*.webp covers exist, pass RIFF....WEBP magic bytes & <= 100 KB");
+}
+
+const staleAreaSvgRe = /area-(?:tech|career|study|health|hobby|life|<slug>)\.svg/i;
+const filesToScanStaleSvg = [
+  "AGENTS.md",
+  "00_Home.md",
+  ...listRelFiles("01_Areas", ".md"),
+  ...listRelFiles("02_Projects", ".md"),
+  ...walkRelFiles("98_Bases"),
+  ...walkRelFiles("99_Meta/Templates"),
+  ...walkRelFiles("99_Meta/Views"),
+  ...listRelFiles("99_Meta/WebClipper", ".json"),
+  "99_Meta/Audit_Attachments.md",
+  ...listRelFiles(".obsidian/snippets", ".css")
+];
+let staleSvgFailed = false;
+for (const rel of filesToScanStaleSvg) {
+  const txt = readRel(rel);
+  if (txt && staleAreaSvgRe.test(txt)) {
+    staleSvgFailed = true;
+    fail("covers.noStaleAreaSvg", `Stale area-*.svg reference found in ${rel}`);
+  }
+}
+if (!staleSvgFailed) {
+  ok("covers.noStaleAreaSvg: 0 stale area-*.svg references & 0 legacy sphere hex colors across system files");
+}
 
 // 8. JS checks: 0 forbidden DOM contains calls, 0 inline style.color/backgroundColor, syntax check
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
@@ -858,7 +913,7 @@ for (const rel of mdFilesToCheckEmbeds) {
 }
 ok("Projects.base, Area_Hub.base, Resources.base, Related.base formulas, sort, asLink & #View embeds verified");
 
-// 11b. Patch 5 Bases checks: kanbanGroupOrderHasNull, editableProjectProperties, displayName disambiguation & schema.priorityConsistency
+// 11b. Bases checks: kanbanGroupOrderNoNull, editableProjectProperties, displayName disambiguation & schema.priorityConsistency
 let kanbanFailed = false;
 let editableFailed = false;
 let displayNameFailed = false;
@@ -867,13 +922,26 @@ for (const rel of listRelFiles("98_Bases", ".base")) {
   const views = parseBaseViews(txt);
   for (const v of views) {
     if (v.type === "kanban") {
-      if (!v.groupOrder.includes("null")) {
+      if (v.groupOrder.length === 0) {
         kanbanFailed = true;
-        fail("bases.kanbanGroupOrderHasNull", `${rel}#${v.name} missing null in groupOrder`);
+        fail("bases.kanbanGroupOrderNoNull", `${rel}#${v.name} has empty groupOrder`);
+      }
+      if (v.groupOrder.includes("null")) {
+        kanbanFailed = true;
+        fail("bases.kanbanGroupOrderNoNull", `${rel}#${v.name} must not include null in groupOrder`);
+      }
+      const filtersMatch = v.raw.match(/^    filters:\r?\n((?:      [^\r\n]*(?:\r?\n|$))*)/m);
+      const filtersBlock = filtersMatch ? filtersMatch[1] : "";
+      if (!/^\s+-\s+(['"])!(?:note\.)?status\.isEmpty\(\)\1\s*$/m.test(filtersBlock)) {
+        kanbanFailed = true;
+        fail(
+          "bases.kanbanGroupOrderNoNull",
+          `${rel}#${v.name} missing quoted '!status.isEmpty()' / "!status.isEmpty()" or '!note.status.isEmpty()' view filter`
+        );
       }
       if (rel === "98_Bases/Resources.base" && v.name === "Board" && v.groupOrder.includes("Active")) {
         kanbanFailed = true;
-        fail("bases.kanbanGroupOrderHasNull", `${rel}#${v.name} must not include project status Active in groupOrder`);
+        fail("bases.kanbanGroupOrderNoNull", `${rel}#${v.name} must not include project status Active in groupOrder`);
       }
     }
   }
@@ -895,7 +963,7 @@ for (const rel of listRelFiles("98_Bases", ".base")) {
   }
 }
 if (!kanbanFailed) {
-  ok("bases.kanbanGroupOrderHasNull: all kanban views include null (no Active in Resources.base#Board)");
+  ok("bases.kanbanGroupOrderNoNull: all kanban views have non-empty groupOrder, 0 null, non-empty status filter & no Active in Resources.base#Board");
 }
 if (!displayNameFailed) {
   ok("bases.displayNameCollision: 0 formula.* vs note.*/file.* displayName collisions");
@@ -1197,21 +1265,6 @@ ok("Obsidian configs (task-count, daily-notes Single Owner, workspaces, appearan
 
 // 17. L1: strict i18n.zeroCyrillic gate across all system files (zero allowlist)
 {
-  const walkRelFiles = (relDir) => {
-    const full = path.join(VAULT_ROOT, relDir);
-    if (!fs.existsSync(full)) return [];
-    const out = [];
-    for (const entry of fs.readdirSync(full, { withFileTypes: true })) {
-      const childRel = path.posix.join(relDir, entry.name);
-      if (entry.isDirectory()) {
-        out.push(...walkRelFiles(childRel));
-      } else {
-        out.push(childRel);
-      }
-    }
-    return out;
-  };
-
   const cyrillicRe = /[А-Яа-яЁё]/;
   const systemFiles = [
     "AGENTS.md",
@@ -1222,7 +1275,6 @@ ok("Obsidian configs (task-count, daily-notes Single Owner, workspaces, appearan
     ...walkRelFiles("98_Bases"),
     ...walkRelFiles("99_Meta/Templates"),
     ...walkRelFiles("99_Meta/Views"),
-    ...listRelFiles("99_Meta/Covers", ".svg"),
     ...listRelFiles("99_Meta/WebClipper", ".json"),
     "99_Meta/Audit_Attachments.md",
     ...listRelFiles(".obsidian/snippets", ".css")
