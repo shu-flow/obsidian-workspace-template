@@ -83,10 +83,12 @@ const LIFEOS_SCHEMA = {
   ],
   progression: {
     maxLevel: 100,
-    curveType: "sao-piecewise",
-    resonanceCap: 6,
+    curveId: "step-2000",
+    resonanceCap: 5,
     dailyP1Cap: 3,
-    weights: { P1: 1.0, P2: 0.65, P3: 0.25, P4: 0.05, none: 0.0 },
+    dailyTargetPts: 2.0,
+    dailyMoodThresholds: { flow: 1.0, peak: 3.0 },
+    weights: { P1: 1.0, P2: 0.6, P3: 0.25, P4: 0.1, none: 0.0 },
     tiers: [
       { id: "base", minLv: 1, maxLv: 24, label: "I · Base" },
       { id: "ascent", minLv: 25, maxLv: 49, label: "II · Ascent" },
@@ -251,6 +253,17 @@ const isP1Task = (rawText) => {
   return Boolean(m && Number(m[1]) === 1);
 };
 
+const getEffectiveTaskWeight = (rawText, p1DoneCount = 0) => {
+  const weights = LIFEOS_SCHEMA.progression.weights || {};
+  const dailyP1Cap = LIFEOS_SCHEMA.progression.dailyP1Cap || 3;
+  if (isP1Task(rawText)) {
+    return p1DoneCount < dailyP1Cap
+      ? Number(weights.P1) || 1.0
+      : Number(weights.P2) || 0.6;
+  }
+  return getTaskWeight(rawText);
+};
+
 const roundPts = (val) => Math.max(0, Math.round((Number(val) || 0) * 1e6) / 1e6);
 const addPts = (cur, delta) => roundPts((Number(cur) || 0) + (Number(delta) || 0));
 const floorPts2 = (val) => Math.max(0, Math.floor((Number(val) || 0) * 100 + 1e-9) / 100);
@@ -264,26 +277,52 @@ const formatRingValue = (val) => {
   return Number.isInteger(floored) ? String(floored) : floored.toFixed(1);
 };
 
-const ptsForLevel = (lv) => {
+const MAX_PROGRESSION_LEVEL = LIFEOS_SCHEMA.progression.maxLevel || 100;
+
+const deltaForLevel = (lv) => {
   if (lv <= 1) return 0;
-  if (lv <= 25) return 0.25 * (lv - 1) * (lv - 1) + 2.25 * (lv - 1);
-  if (lv <= 75) return 198 + (lv - 25) * 20;
-  return 1198 + 20 * (lv - 75) + 2 * (lv - 75) * (lv - 75);
+  if (lv <= 3) return 2.5;
+  if (lv <= 8) return 5;
+  if (lv <= 25) return 10;
+  if (lv <= 45) return 15;
+  if (lv <= 55) return 20;
+  if (lv <= 75) return 25;
+  if (lv <= 90) return 30;
+  return 35;
+};
+
+const LEVEL_PTS = (() => {
+  const arr = [0, 0];
+  for (let lv = 2; lv <= MAX_PROGRESSION_LEVEL; lv++) {
+    arr[lv] = arr[lv - 1] + deltaForLevel(lv);
+  }
+  return arr;
+})();
+
+const ptsForLevel = (lv) => {
+  if (!Number.isFinite(lv) || lv <= 1) return 0;
+  return LEVEL_PTS[Math.min(Math.floor(lv), MAX_PROGRESSION_LEVEL)];
 };
 
 const computeLevelInfo = (totalPts) => {
   const prog = LIFEOS_SCHEMA.progression;
   const maxLv = prog.maxLevel || 100;
   const safePts = floorPts2(totalPts);
-  let lv;
-  if (safePts < 198) lv = Math.floor(Math.sqrt(safePts * 4 + 20.25) - 3.5 + 1e-9);
-  else if (safePts < 1198) lv = 25 + Math.floor((safePts - 198) / 20 + 1e-9);
-  else lv = Math.min(maxLv, 70 + Math.floor(Math.sqrt((safePts - 1198) / 2 + 25) + 1e-9));
-  lv = Math.max(1, Math.min(maxLv, lv));
-  while (lv < maxLv && safePts >= ptsForLevel(lv + 1)) lv++;
-  while (lv > 1 && safePts < ptsForLevel(lv)) lv--;
-  const prevLevelPts = Math.round(ptsForLevel(lv) * 100) / 100;
-  const nextLevelPts = lv >= maxLv ? null : Math.round(ptsForLevel(lv + 1) * 100) / 100;
+  let lv = 1;
+  if (safePts + 1e-9 >= LEVEL_PTS[maxLv]) {
+    lv = maxLv;
+  } else {
+    let lo = 1;
+    let hi = maxLv;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (safePts + 1e-9 >= LEVEL_PTS[mid]) lo = mid;
+      else hi = mid - 1;
+    }
+    lv = lo;
+  }
+  const prevLevelPts = Math.round(LEVEL_PTS[lv] * 100) / 100;
+  const nextLevelPts = lv >= maxLv ? null : Math.round(LEVEL_PTS[lv + 1] * 100) / 100;
   const lvProgress =
     lv >= maxLv
       ? 1
@@ -409,21 +448,12 @@ const findDuplicateInFolder = (folder, folderPath, safeTitle) => {
 };
 
 const buildFallbackDailyContent = (isoDate) => {
-  let capWeekday = "";
-  if (typeof window.moment === "function") {
-    const wd = window.moment(isoDate, "YYYY-MM-DD", true).locale("en").format("dddd, D MMMM");
-    capWeekday = wd ? wd.charAt(0).toUpperCase() + wd.slice(1) : "";
-  }
-  const headingLine = `# ${capWeekday || isoDate}`;
   return [
     "---",
     "type: daily",
     `date: ${isoDate}`,
     "cssclasses: [note-daily]",
     "---",
-    "",
-    headingLine,
-    "",
     "## Tasks",
     "",
     "### Extra",
@@ -781,6 +811,7 @@ const LIFEOS_UTILS = {
   getPriorityRank,
   isFlowTask,
   getTaskWeight,
+  getEffectiveTaskWeight,
   isP1Task,
   roundPts,
   addPts,
@@ -2187,9 +2218,9 @@ if (!window.__lifeosCommandsRegistered) {
   const computeSnapshot = () => {
     const todayKey = getShiftedIsoDate(0);
     const ready = isDvIndexReady();
-    const counts28 = Array(28).fill(0);
+    const pts28 = Array(28).fill(0);
     const allCounts28 = Array(28).fill(0);
-    const flowDaySpheres28 = createEmptyDaySpheres28();
+    const daySpherePts28 = createEmptyDaySpheres28();
     const allDaySpheres28 = createEmptyDaySpheres28();
     const sphereAccum = createEmptySphereAccum();
     const areaCounts = createEmptyAreaCounts();
@@ -2253,10 +2284,6 @@ if (!window.__lifeosCommandsRegistered) {
           if (idx !== undefined) {
             allCounts28[idx]++;
             allDaySpheres28[idx][projBucket]++;
-            if (isFlowTask(raw)) {
-              counts28[idx]++;
-              flowDaySpheres28[idx][projBucket]++;
-            }
           }
         }
       }
@@ -2296,39 +2323,40 @@ if (!window.__lifeosCommandsRegistered) {
           if (idx !== undefined) {
             allCounts28[idx]++;
             allDaySpheres28[idx][dailyBucket]++;
-            if (isFlowTask(raw)) {
-              counts28[idx]++;
-              flowDaySpheres28[idx][dailyBucket]++;
-            }
           }
         }
       }
 
-      completedEntries.sort(
-        (a, b) =>
+      completedEntries.sort((a, b) => {
+        const aTagged = a.slug && sphereAccum[a.slug] ? 0 : 1;
+        const bTagged = b.slug && sphereAccum[b.slug] ? 0 : 1;
+        return (
           a.effDate.localeCompare(b.effDate) ||
+          aTagged - bTagged ||
           a.filePath.localeCompare(b.filePath) ||
           a.line - b.line
-      );
-      const weights = PROGRESSION.weights || {};
-      const wP1 = Number(weights.P1) || 1.0;
-      const wP2 = Number(weights.P2) || 0.65;
-      const dailyP1Cap = PROGRESSION.dailyP1Cap || 3;
+        );
+      });
       for (const entry of completedEntries) {
-        if (!entry.slug || !sphereAccum[entry.slug]) continue;
-        let w;
-        if (isP1Task(entry.raw)) {
-          const prevP1 = p1CountByDate.get(entry.effDate) || 0;
-          w = prevP1 < dailyP1Cap ? wP1 : wP2;
+        const isP1 = isP1Task(entry.raw);
+        const prevP1 = isP1 ? p1CountByDate.get(entry.effDate) || 0 : 0;
+        const w = getEffectiveTaskWeight(entry.raw, prevP1);
+        if (isP1) {
           p1CountByDate.set(entry.effDate, prevP1 + 1);
-        } else {
-          w = getTaskWeight(entry.raw);
         }
-        sphereAccum[entry.slug].totalPtsRaw += w;
-        sphereAccum[entry.slug].totalCount++;
-        if (window14Set.has(entry.effDate)) {
-          sphereAccum[entry.slug].recentPtsRaw += w;
-          sphereAccum[entry.slug].recentCount++;
+        const bucket = entry.slug && sphereAccum[entry.slug] ? entry.slug : "other";
+        const idx = window28Index.get(entry.effDate);
+        if (idx !== undefined && w > 0) {
+          pts28[idx] = roundPts(pts28[idx] + w);
+          daySpherePts28[idx][bucket] = roundPts(daySpherePts28[idx][bucket] + w);
+        }
+        if (entry.slug && sphereAccum[entry.slug]) {
+          sphereAccum[entry.slug].totalPtsRaw += w;
+          sphereAccum[entry.slug].totalCount++;
+          if (window14Set.has(entry.effDate)) {
+            sphereAccum[entry.slug].recentPtsRaw += w;
+            sphereAccum[entry.slug].recentCount++;
+          }
         }
       }
     }
@@ -2368,13 +2396,13 @@ if (!window.__lifeosCommandsRegistered) {
     }
 
     return {
-      schemaVersion: 4,
+      schemaVersion: 5,
       ready,
       todayKey,
       todayP1Done,
-      counts28,
+      pts28,
       allCounts28,
-      flowDaySpheres28,
+      daySpherePts28,
       allDaySpheres28,
       sphereStats,
       areas
@@ -2697,9 +2725,57 @@ if (!window.__lifeosCommandsRegistered) {
     };
   };
 
+  const countDailyTasks = (cache) => {
+    const items = Array.isArray(cache?.listItems) ? cache.listItems : [];
+    let total = 0;
+    let done = 0;
+    for (const item of items) {
+      if (typeof item?.task === "string" && item.task !== "-") {
+        total++;
+        if (item.task === "x" || item.task === "X") {
+          done++;
+        }
+      }
+    }
+    return { done, total };
+  };
+
+  const updateDailyProgressEl = (navEl, cache) => {
+    const pill = navEl?.querySelector(".lifeos-daily-progress");
+    if (!pill) return;
+    const { done, total } = countDailyTasks(cache);
+    if (total === 0) {
+      pill.hidden = true;
+      pill.classList.remove("is-complete");
+      return;
+    }
+    pill.hidden = false;
+    const nextText = "· " + done + "/" + total + " done";
+    if (pill.textContent !== nextText) {
+      pill.textContent = nextText;
+    }
+    pill.classList.toggle("is-complete", done === total);
+  };
+
   const createDailyNavEl = () => {
     const navEl = document.createElement("div");
     navEl.className = "lifeos-daily-nav";
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "lifeos-daily-title";
+    const weekdayEl = document.createElement("span");
+    weekdayEl.className = "lifeos-daily-weekday";
+    const dateEl = document.createElement("span");
+    dateEl.className = "lifeos-daily-date";
+    const progressEl = document.createElement("span");
+    progressEl.className = "lifeos-daily-progress";
+    progressEl.hidden = true;
+    titleEl.appendChild(weekdayEl);
+    titleEl.appendChild(dateEl);
+    titleEl.appendChild(progressEl);
+
+    const groupEl = document.createElement("div");
+    groupEl.className = "lifeos-daily-nav-group";
 
     const createBtn = (dir, label) => {
       const btn = document.createElement("button");
@@ -2738,8 +2814,13 @@ if (!window.__lifeosCommandsRegistered) {
       return btn;
     };
 
-    navEl.appendChild(createBtn("prev", "← Yesterday"));
-    navEl.appendChild(createBtn("next", "Tomorrow →"));
+    const todayBtn = createBtn("today", "Today");
+    todayBtn.hidden = true;
+    groupEl.appendChild(createBtn("prev", "← Yesterday"));
+    groupEl.appendChild(todayBtn);
+    groupEl.appendChild(createBtn("next", "Tomorrow →"));
+    navEl.appendChild(titleEl);
+    navEl.appendChild(groupEl);
     return navEl;
   };
 
@@ -2750,14 +2831,39 @@ if (!window.__lifeosCommandsRegistered) {
     if (navEl.getAttribute("data-daily-source") !== filePath) {
       navEl.setAttribute("data-daily-source", filePath);
     }
+    const m =
+      typeof window.moment === "function"
+        ? window.moment(isoDate, "YYYY-MM-DD", true).locale("en")
+        : null;
+    const nextWeekday = m && m.isValid() ? m.format("dddd") : String(isoDate || "");
+    const nextDate = m && m.isValid() ? m.format("D MMMM") : "";
+    const weekdayEl = navEl.querySelector(".lifeos-daily-weekday");
+    if (weekdayEl && weekdayEl.textContent !== nextWeekday) {
+      weekdayEl.textContent = nextWeekday;
+    }
+    const dateEl = navEl.querySelector(".lifeos-daily-date");
+    if (dateEl && dateEl.textContent !== nextDate) {
+      dateEl.textContent = nextDate;
+    }
     const prevBtn = navEl.querySelector('button[data-nav-dir="prev"]');
     if (prevBtn && prevBtn.getAttribute("data-target-date") !== prevIso) {
       prevBtn.setAttribute("data-target-date", prevIso);
+    }
+    const todayIso = formatLocalIsoDate(new Date());
+    const todayBtn = navEl.querySelector('button[data-nav-dir="today"]');
+    if (todayBtn) {
+      todayBtn.hidden = isoDate === todayIso;
+      if (todayBtn.getAttribute("data-target-date") !== todayIso) {
+        todayBtn.setAttribute("data-target-date", todayIso);
+      }
     }
     const nextBtn = navEl.querySelector('button[data-nav-dir="next"]');
     if (nextBtn && nextBtn.getAttribute("data-target-date") !== nextIso) {
       nextBtn.setAttribute("data-target-date", nextIso);
     }
+    const file = app.vault.getAbstractFileByPath(filePath);
+    const cache = file && !("children" in file) ? app.metadataCache.getFileCache(file) : null;
+    updateDailyProgressEl(navEl, cache);
   };
 
   const mountDailyNavInHost = (hostEl, mode, isoDate, filePath, prevIso, nextIso) => {
@@ -2767,6 +2873,16 @@ if (!window.__lifeosCommandsRegistered) {
     let navEl = existing[0] || null;
     for (let i = 1; i < existing.length; i++) {
       existing[i].remove();
+    }
+    if (
+      navEl &&
+      (!navEl.querySelector(".lifeos-daily-title") ||
+        !navEl.querySelector(".lifeos-daily-progress") ||
+        !navEl.querySelector(".lifeos-daily-nav-group") ||
+        !navEl.querySelector('button[data-nav-dir="today"]'))
+    ) {
+      navEl.remove();
+      navEl = null;
     }
     if (!navEl) {
       navEl = createDailyNavEl();
@@ -2871,6 +2987,16 @@ if (!window.__lifeosCommandsRegistered) {
   const fileOpenRef = app.workspace.on("file-open", () => {
     scheduleDailyBarSync();
   });
+  const metaChangedRef = app.metadataCache.on("changed", (file, _data, cache) => {
+    const changedPath = typeof file?.path === "string" ? file.path : "";
+    if (!DAILY_PATH_RE.test(changedPath)) return;
+    const navEls = document.querySelectorAll(".lifeos-daily-nav");
+    for (const navEl of navEls) {
+      if (navEl.getAttribute("data-daily-source") === changedPath) {
+        updateDailyProgressEl(navEl, cache);
+      }
+    }
+  });
 
   app.workspace.onLayoutReady(() => {
     scheduleDailyBarSync();
@@ -2884,6 +3010,7 @@ if (!window.__lifeosCommandsRegistered) {
     try { app.workspace.offref(activeLeafRef); } catch {}
     try { app.workspace.offref(layoutChangeRef); } catch {}
     try { app.workspace.offref(fileOpenRef); } catch {}
+    try { app.metadataCache.offref(metaChangedRef); } catch {}
     for (const el of document.querySelectorAll(".lifeos-daily-nav")) {
       el.remove();
     }

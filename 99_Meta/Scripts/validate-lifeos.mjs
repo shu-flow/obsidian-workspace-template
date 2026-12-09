@@ -608,9 +608,13 @@ if (!startupMatch) {
     'label: "P2"',
     'label: "P3"',
     'label: "P4"',
-    "schemaVersion: 4",
+    "schemaVersion: 5",
+    "dailyTargetPts",
+    "pts28",
+    "daySpherePts28",
     "todayP1Done",
-    "sao-piecewise",
+    'curveId: "step-2000"',
+    "resonanceCap: 5",
     "lifeos:rhythm-invalidated",
     "computeLevelInfo,",
     "formatRingValue,",
@@ -644,6 +648,78 @@ if (!startupMatch) {
     fail("startup.coldStartReadyDispatch", "window.__lifeosRhythm must be published before cold-start dispatchReadyOnce()");
   } else {
     ok("startup.coldStartReadyDispatch: window.__lifeosRhythm published before cold-start lifeos:rhythm-ready dispatch");
+  }
+
+  // Progression curve, weights, resonanceCap & cacheFingerprint invariants
+  {
+    let progFailed = false;
+    const progBlockMatch = startupMd.match(/progression:\s*\{[\s\S]*?\n\s*\}\s*\n\};/);
+    const progBlock = progBlockMatch ? progBlockMatch[0] : "";
+    if (!progBlock) {
+      progFailed = true;
+      fail("progression.config", "Could not locate LIFEOS_SCHEMA.progression block in startup-lifeos.md");
+    } else {
+      if (!/curveId:\s*"step-2000"/.test(progBlock)) {
+        progFailed = true;
+        fail("progression.config", 'Expected curveId: "step-2000" in startup-lifeos.md');
+      }
+      if (!/resonanceCap:\s*5\b/.test(progBlock)) {
+        progFailed = true;
+        fail("progression.config", "Expected resonanceCap: 5 in startup-lifeos.md");
+      }
+      const weightsMatch = progBlock.match(/weights:\s*\{([^}]+)\}/);
+      const weightsSrc = weightsMatch ? weightsMatch[1] : "";
+      const wP1 = weightsSrc.match(/\bP1:\s*([0-9.]+)/);
+      const wP2 = weightsSrc.match(/\bP2:\s*([0-9.]+)/);
+      const wP3 = weightsSrc.match(/\bP3:\s*([0-9.]+)/);
+      const wP4 = weightsSrc.match(/\bP4:\s*([0-9.]+)/);
+      const wNone = weightsSrc.match(/\bnone:\s*([0-9.]+)/);
+      if (
+        Number(wP1?.[1]) !== 1 ||
+        Number(wP2?.[1]) !== 0.6 ||
+        Number(wP3?.[1]) !== 0.25 ||
+        Number(wP4?.[1]) !== 0.1 ||
+        Number(wNone?.[1]) !== 0
+      ) {
+        progFailed = true;
+        fail(
+          "progression.weights",
+          `Expected weights { P1: 1.0, P2: 0.6, P3: 0.25, P4: 0.1, none: 0.0 }, got {${weightsSrc.trim()}}`
+        );
+      }
+    }
+    if (/\b0\.65\b/.test(startupMd)) {
+      progFailed = true;
+      fail("progression.weights", "Stale 0.65 weight literal found in startup-lifeos.md");
+    }
+    const curveSliceMatch = startupMd.match(/const deltaForLevel[\s\S]*?const computeLevelInfo[\s\S]*?\n\};/);
+    if (!curveSliceMatch) {
+      progFailed = true;
+      fail("progression.curve", "Expected deltaForLevel + LEVEL_PTS + computeLevelInfo in startup-lifeos.md");
+    } else if (/\b3000\b/.test(curveSliceMatch[0])) {
+      progFailed = true;
+      fail("progression.curve", "Stale 3000 curve literal found in startup-lifeos.md progression math");
+    }
+    if (/\b3000\b/.test(homeTodayJs.replace(/new Notice\([^)]*\)/g, ""))) {
+      progFailed = true;
+      fail("progression.curve", "Stale 3000 curve literal found in home-today/view.js");
+    }
+    if (/\b0\.65\b/.test(homeTodayJs)) {
+      progFailed = true;
+      fail("progression.weights", "Stale 0.65 weight literal found in home-today/view.js");
+    }
+    if (!homeTodayJs.includes("resonanceCap: 5")) {
+      progFailed = true;
+      fail("progression.config", "home-today/view.js fallback PROGRESSION missing resonanceCap: 5");
+    }
+    const fpMatch = homeTodayJs.match(/const progCurveId[\s\S]*?const cacheFingerprint\s*=\s*`[^`]+`/);
+    if (!fpMatch || !fpMatch[0].includes("curveId") || !fpMatch[0].includes("RESONANCE_CAP")) {
+      progFailed = true;
+      fail("progression.cacheFingerprint", "home-today/view.js cacheFingerprint must include curveId and resonanceCap");
+    }
+    if (!progFailed) {
+      ok('progression.step2000: curveId="step-2000", resonanceCap=5, weights(1/0.6/0.25/0.1/0), cacheFingerprint & 0 stale 3000/0.65 verified');
+    }
   }
 }
 
@@ -739,15 +815,18 @@ for (const req of [
   "lo-empty--done",
   "bento-task-badge--prio",
   "Rhythm",
-  "schemaVersion: 4",
+  "schemaVersion: 5",
+  "dailyTargetPts",
+  "pts28",
+  "daySpherePts28",
   "todayP1Done",
-  "sao-piecewise"
+  'curveId: "step-2000"'
 ]) {
   if (!homeSurface.includes(req)) {
     fail("Home surface content", `Missing ${req}`);
   }
 }
-for (const forbidden of ["Ритм", "Темп", "Pace", "active14", "rhythmPct", "03_Knowledge", "Knowledge.base", "bento-ideas"]) {
+for (const forbidden of ["Ритм", "Темп", "Pace", "active14", "rhythmPct", "03_Knowledge", "Knowledge.base", "bento-ideas", "sao-piecewise"]) {
   if (homeSurface.includes(forbidden)) {
     fail("Home surface cleanup", `Forbidden leftover "${forbidden}" in Home surface`);
   }

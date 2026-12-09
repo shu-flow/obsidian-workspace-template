@@ -19,13 +19,18 @@ const SPHERE_LABEL_MAP = new Map(SPHERES.map((s) => [s.slug, s.label]));
 const PRIORITIES = SCHEMA?.priorities || [];
 const PROGRESSION = SCHEMA?.progression || {
   maxLevel: 100,
-  curveType: "sao-piecewise",
-  resonanceCap: 6,
+  curveId: "step-2000",
+  resonanceCap: 5,
   dailyP1Cap: 3,
-  weights: { P1: 1.0, P2: 0.65, P3: 0.25, P4: 0.05, none: 0.0 },
+  dailyTargetPts: 2.0,
+  dailyMoodThresholds: { flow: 1.0, peak: 3.0 },
+  weights: { P1: 1.0, P2: 0.6, P3: 0.25, P4: 0.1, none: 0.0 },
   tiers: [{ id: "base", minLv: 1, maxLv: 24, label: "I · Base" }]
 };
-const RESONANCE_CAP = PROGRESSION.resonanceCap || 6;
+const RESONANCE_CAP = Number(PROGRESSION.resonanceCap) || 5;
+const DAILY_TARGET_PTS = Number(PROGRESSION.dailyTargetPts) || 2.0;
+const MOOD_FLOW_MIN = Number(PROGRESSION.dailyMoodThresholds?.flow) || 1.0;
+const MOOD_PEAK_MIN = Number(PROGRESSION.dailyMoodThresholds?.peak) || 3.0;
 const PRIORITY_BY_RANK = new Map(
   PRIORITIES.map((p, idx) => {
     const rankMatch = String(p.label || "").match(/^P([1-4])$/i);
@@ -134,10 +139,10 @@ const extractTaskPriority = (text) => {
 const stripTaskPriority = (text) =>
   String(text || "").replace(/^\s*\[P([1-4])\](?=\s+)(?!\()\s+/i, "").trim();
 
-const isFlowTask = UTILS?.isFlowTask || (() => false);
 const getTaskWeight = UTILS?.getTaskWeight || (() => 0);
 const isP1Task = UTILS?.isP1Task || (() => false);
-const addPts = UTILS?.addPts || ((cur, delta) => Math.max(0, (Number(cur) || 0) + (Number(delta) || 0)));
+const roundPts = UTILS?.roundPts || ((val) => Math.max(0, Math.round((Number(val) || 0) * 1e6) / 1e6));
+const addPts = UTILS?.addPts || ((cur, delta) => roundPts((Number(cur) || 0) + (Number(delta) || 0)));
 const computeLevelInfo =
   UTILS?.computeLevelInfo ||
   window.__lifeosRhythm?.computeLevelInfo ||
@@ -500,7 +505,16 @@ for (const f of allMdFiles) {
     mtimeHash = (mtimeHash * 31 + (mt % HASH_MOD)) % HASH_MOD;
   }
 }
-const cacheFingerprint = `v4|${todayKey}|${dailyCount}|${projectCount}|${maxMtime}|${mtimeHash}`;
+const progCurveId = String(PROGRESSION.curveId || "step-2000");
+const progWeights = PROGRESSION.weights || {};
+const progWeightsSig = [
+  Number(progWeights.P1) || 0,
+  Number(progWeights.P2) || 0,
+  Number(progWeights.P3) || 0,
+  Number(progWeights.P4) || 0,
+  Number(progWeights.none) || 0
+].join(",");
+const cacheFingerprint = `v5|${progCurveId}|${RESONANCE_CAP}|${progWeightsSig}|${todayKey}|${dailyCount}|${projectCount}|${maxMtime}|${mtimeHash}`;
 
 const todayPage = dv.page(`04_Daily/${todayKey}`);
 const allProjectPages = dv
@@ -561,7 +575,6 @@ if (todayPage && todayPage.file?.tasks) {
         date: todayKey,
         priority,
         priorityRank: priority ? priority.rank : 9,
-        isFlow: isFlowTask(raw),
         sourceOrder: todayOrder++
       });
     }
@@ -596,7 +609,6 @@ for (const proj of activeProjectPages) {
           date: planDate,
           priority,
           priorityRank: priority ? priority.rank : 9,
-          isFlow: isFlowTask(raw),
           sourceOrder: todayOrder++
         });
       } else if (planDate && planDate < todayKey) {
@@ -612,7 +624,6 @@ for (const proj of activeProjectPages) {
           date: planDate,
           priority,
           priorityRank: priority ? priority.rank : 9,
-          isFlow: isFlowTask(raw),
           sourceOrder: carryoverOrder++
         });
       }
@@ -643,7 +654,6 @@ for (const dp of dailyPages) {
       date: dStr,
       priority,
       priorityRank: priority ? priority.rank : 9,
-      isFlow: isFlowTask(raw),
       sourceOrder: carryoverOrder++
     });
   }
@@ -692,25 +702,25 @@ const cloneSphereStats = (stats) => {
 };
 
 const emptyRhythmSkeleton = () => ({
-  counts28: Array(28).fill(0),
+  pts28: Array(28).fill(0),
   allCounts28: Array(28).fill(0),
-  flowDaySpheres28: createEmptyDaySpheres28(),
+  daySpherePts28: createEmptyDaySpheres28(),
   allDaySpheres28: createEmptyDaySpheres28(),
   sphereStats: cloneSphereStats(null),
   todayP1Done: 0
 });
 
-const isValidRhythmV4 = (obj) =>
+const isValidRhythmV5 = (obj) =>
   Boolean(
     obj &&
-    obj.schemaVersion === 4 &&
+    obj.schemaVersion === 5 &&
     typeof obj.todayP1Done === "number" &&
-    Array.isArray(obj.counts28) &&
-    obj.counts28.length === 28 &&
+    Array.isArray(obj.pts28) &&
+    obj.pts28.length === 28 &&
     Array.isArray(obj.allCounts28) &&
     obj.allCounts28.length === 28 &&
-    Array.isArray(obj.flowDaySpheres28) &&
-    obj.flowDaySpheres28.length === 28 &&
+    Array.isArray(obj.daySpherePts28) &&
+    obj.daySpherePts28.length === 28 &&
     Array.isArray(obj.allDaySpheres28) &&
     obj.allDaySpheres28.length === 28 &&
     obj.sphereStats &&
@@ -719,11 +729,11 @@ const isValidRhythmV4 = (obj) =>
 
 const computeAnalytics = () => {
   const cached = window.__lifeosRhythmCache;
-  if (isIndexReady && cached && cached.fingerprint === cacheFingerprint && isValidRhythmV4(cached)) {
+  if (isIndexReady && cached && cached.fingerprint === cacheFingerprint && isValidRhythmV5(cached)) {
     return {
-      counts28: [...cached.counts28],
+      pts28: [...cached.pts28],
       allCounts28: [...cached.allCounts28],
-      flowDaySpheres28: cloneDaySpheres28(cached.flowDaySpheres28),
+      daySpherePts28: cloneDaySpheres28(cached.daySpherePts28),
       allDaySpheres28: cloneDaySpheres28(cached.allDaySpheres28),
       sphereStats: cloneSphereStats(cached.sphereStats),
       todayP1Done: Number(cached.todayP1Done) || 0
@@ -733,22 +743,28 @@ const computeAnalytics = () => {
   const sharedRhythm = LIFEOS?.rhythm || window.__lifeosRhythm;
   if (isIndexReady && sharedRhythm && typeof sharedRhythm.getSnapshot === "function" && sharedRhythm.isReady?.()) {
     const snap = sharedRhythm.getSnapshot();
-    if (snap && snap.ready && isValidRhythmV4(snap)) {
+    if (snap && snap.ready && snap.schemaVersion !== 5) {
+      if (!window.__lifeosRuntimeStaleNoticed) {
+        window.__lifeosRuntimeStaleNoticed = true;
+        new Notice("LifeOS runtime updated — press Ctrl+R to reload", 4000);
+      }
+    }
+    if (snap && snap.ready && isValidRhythmV5(snap)) {
       const result = {
-        counts28: [...snap.counts28],
+        pts28: [...snap.pts28],
         allCounts28: [...snap.allCounts28],
-        flowDaySpheres28: cloneDaySpheres28(snap.flowDaySpheres28),
+        daySpherePts28: cloneDaySpheres28(snap.daySpherePts28),
         allDaySpheres28: cloneDaySpheres28(snap.allDaySpheres28),
         sphereStats: cloneSphereStats(snap.sphereStats),
         todayP1Done: Number(snap.todayP1Done) || 0
       };
       window.__lifeosRhythmCache = {
-        schemaVersion: 4,
+        schemaVersion: 5,
         fingerprint: cacheFingerprint,
         todayP1Done: result.todayP1Done,
-        counts28: [...result.counts28],
+        pts28: [...result.pts28],
         allCounts28: [...result.allCounts28],
-        flowDaySpheres28: cloneDaySpheres28(result.flowDaySpheres28),
+        daySpherePts28: cloneDaySpheres28(result.daySpherePts28),
         allDaySpheres28: cloneDaySpheres28(result.allDaySpheres28),
         sphereStats: cloneSphereStats(result.sphereStats)
       };
@@ -759,23 +775,21 @@ const computeAnalytics = () => {
   return emptyRhythmSkeleton();
 };
 
-const deriveMetrics = (counts28, sphereStats) => {
-  const doneToday = counts28[27] || 0;
+const deriveMetrics = (pts28, sphereStats) => {
+  const todayPts = roundPts(pts28[27] || 0);
   const moodInfo =
-    doneToday === 0
-      ? { mood: "rest", text: "Rest · 0/3" }
-      : doneToday <= 2
-        ? { mood: "warmup", text: `Warmup · ${doneToday}/3` }
-        : doneToday <= 4
-          ? { mood: "flow", text: `In Flow · ${doneToday}/3` }
-          : { mood: "peak", text: `Peak · ${doneToday}/3` };
+    todayPts + 1e-9 < MOOD_FLOW_MIN
+      ? { mood: "rest", text: `Void · ${formatPts(todayPts)} pts` }
+      : todayPts + 1e-9 < MOOD_PEAK_MIN
+        ? { mood: "flow", text: `In Flow · ${formatPts(todayPts)} pts` }
+        : { mood: "peak", text: `Peak · ${formatPts(todayPts)} pts` };
 
-  const sum28 = counts28.reduce((acc, val) => acc + val, 0);
+  const sum28 = pts28.reduce((acc, val) => acc + (Number(val) || 0), 0);
   let impulse = 0;
   if (sum28 > 0) {
     let ewma = 0;
-    for (const c of counts28) {
-      const score = Math.min(100, (c / 3) * 100);
+    for (const pts of pts28) {
+      const score = Math.min(100, ((Number(pts) || 0) / DAILY_TARGET_PTS) * 100);
       const alpha = score >= ewma ? 0.28 : 0.14;
       ewma = ewma + alpha * (score - ewma);
     }
@@ -823,13 +837,13 @@ const deriveMetrics = (counts28, sphereStats) => {
     };
   });
 
-  return { doneToday, moodInfo, impulse, rings };
+  return { todayPts, moodInfo, impulse, rings };
 };
 
 const analytics = computeAnalytics();
-let liveFlowCounts28 = [...analytics.counts28];
+let livePts28 = [...analytics.pts28];
 let liveAllCounts28 = [...analytics.allCounts28];
-let liveFlowDaySpheres28 = cloneDaySpheres28(analytics.flowDaySpheres28);
+let liveDaySpherePts28 = cloneDaySpheres28(analytics.daySpherePts28);
 let liveAllDaySpheres28 = cloneDaySpheres28(analytics.allDaySpheres28);
 let liveSphereStats = cloneSphereStats(analytics.sphereStats);
 let liveTodayP1Count = Number(analytics.todayP1Done) || 0;
@@ -929,13 +943,11 @@ const openPriorityPopover = (anchorBtn, item, { isCarryover = false } = {}) => {
     const prevCleanText = item.cleanText;
     const prevPriority = item.priority;
     const prevPriorityRank = item.priorityRank;
-    const prevIsFlow = item.isFlow;
     const optimisticRawText = applyPriorityToTaskBody(prevRawText, nextLabel).trim();
     item.rawText = optimisticRawText;
     item.cleanText = stripTaskDates(optimisticRawText);
     item.priority = extractTaskPriority(optimisticRawText);
     item.priorityRank = item.priority ? item.priority.rank : 9;
-    item.isFlow = isFlowTask(optimisticRawText);
     item.__saving = true;
     const sourceArr = isCarryover ? carryoverTasks : todayTasks;
     sourceArr.sort(isCarryover ? compareCarryoverTasks : compareTodayTasks);
@@ -948,7 +960,6 @@ const openPriorityPopover = (anchorBtn, item, { isCarryover = false } = {}) => {
       item.cleanText = stripTaskDates(updatedRawText);
       item.priority = extractTaskPriority(updatedRawText);
       item.priorityRank = item.priority ? item.priority.rank : 9;
-      item.isFlow = isFlowTask(updatedRawText);
       window.__lifeosRhythmCache = null;
       window.__lifeosRhythm?.invalidate?.();
       refreshDataviewSoft(160);
@@ -957,7 +968,6 @@ const openPriorityPopover = (anchorBtn, item, { isCarryover = false } = {}) => {
       item.cleanText = prevCleanText;
       item.priority = prevPriority;
       item.priorityRank = prevPriorityRank;
-      item.isFlow = prevIsFlow;
       sourceArr.sort(isCarryover ? compareCarryoverTasks : compareTodayTasks);
       window.__lifeosRhythmCache = null;
       window.__lifeosRhythm?.invalidate?.();
@@ -972,7 +982,7 @@ const openPriorityPopover = (anchorBtn, item, { isCarryover = false } = {}) => {
 
   const dailyP1Cap = PROGRESSION.dailyP1Cap || 3;
   const openTodayP1 = todayTasks.filter(
-    (t) => t !== item && isP1Task(t.rawText) && Boolean(t.sphere && liveSphereStats[t.sphere])
+    (t) => t !== item && isP1Task(t.rawText)
   ).length;
   const totalTodayP1 = liveTodayP1Count + openTodayP1;
 
@@ -1183,24 +1193,26 @@ const renderTaskList = (parentEl, items, { isCarryover = false } = {}) => {
       }
 
       const bucket = item.sphere && liveSphereStats[item.sphere] ? item.sphere : "other";
-      const countedFlow = Boolean(item.isFlow);
       const countedSphere = Boolean(item.sphere && liveSphereStats[item.sphere]);
       const isP1 = isP1Task(item.rawText);
       const dailyP1Cap = PROGRESSION.dailyP1Cap || 3;
-      const appliedWeight = isP1
-        ? liveTodayP1Count < dailyP1Cap
-          ? Number(PROGRESSION.weights?.P1) || 1.0
-          : Number(PROGRESSION.weights?.P2) || 0.65
-        : getTaskWeight(item.rawText);
+      const appliedWeight =
+        typeof UTILS?.getEffectiveTaskWeight === "function"
+          ? UTILS.getEffectiveTaskWeight(item.rawText, liveTodayP1Count)
+          : isP1
+            ? liveTodayP1Count < dailyP1Cap
+              ? Number(PROGRESSION.weights?.P1) || 1.0
+              : Number(PROGRESSION.weights?.P2) || 0.6
+            : getTaskWeight(item.rawText);
       const decrementedOpen = !isCarryover && liveOpenCount > 0;
 
       liveAllCounts28[27] = (liveAllCounts28[27] || 0) + 1;
       liveAllDaySpheres28[27][bucket] = (liveAllDaySpheres28[27][bucket] || 0) + 1;
-      if (countedFlow) {
-        liveFlowCounts28[27] = (liveFlowCounts28[27] || 0) + 1;
-        liveFlowDaySpheres28[27][bucket] = (liveFlowDaySpheres28[27][bucket] || 0) + 1;
+      if (appliedWeight > 0) {
+        livePts28[27] = addPts(livePts28[27], appliedWeight);
+        liveDaySpherePts28[27][bucket] = addPts(liveDaySpherePts28[27][bucket], appliedWeight);
       }
-      if (isP1 && countedSphere) {
+      if (isP1) {
         liveTodayP1Count += 1;
       }
       if (countedSphere) {
@@ -1225,11 +1237,11 @@ const renderTaskList = (parentEl, items, { isCarryover = false } = {}) => {
         }
         liveAllCounts28[27] = Math.max(0, (liveAllCounts28[27] || 0) - 1);
         liveAllDaySpheres28[27][bucket] = Math.max(0, (liveAllDaySpheres28[27][bucket] || 0) - 1);
-        if (countedFlow) {
-          liveFlowCounts28[27] = Math.max(0, (liveFlowCounts28[27] || 0) - 1);
-          liveFlowDaySpheres28[27][bucket] = Math.max(0, (liveFlowDaySpheres28[27][bucket] || 0) - 1);
+        if (appliedWeight > 0) {
+          livePts28[27] = addPts(livePts28[27], -appliedWeight);
+          liveDaySpherePts28[27][bucket] = addPts(liveDaySpherePts28[27][bucket], -appliedWeight);
         }
-        if (isP1 && countedSphere) {
+        if (isP1) {
           liveTodayP1Count = Math.max(0, liveTodayP1Count - 1);
         }
         if (countedSphere) {
@@ -1409,10 +1421,20 @@ const renderTaskList = (parentEl, items, { isCarryover = false } = {}) => {
           "data-tooltip-position": "top"
         }
       });
+      const cancelBtn = rowActions.createEl("button", {
+        cls: "bento-task-action bento-task-action--cancel",
+        text: "×",
+        attr: {
+          type: "button",
+          "aria-label": "Cancel task",
+          "data-tooltip-position": "top"
+        }
+      });
 
       if (isSaving) {
         postponeBtn.disabled = true;
         openBtn.disabled = true;
+        cancelBtn.disabled = true;
       }
 
       postponeBtn.addEventListener("click", async (e) => {
@@ -1426,6 +1448,7 @@ const renderTaskList = (parentEl, items, { isCarryover = false } = {}) => {
         item.__saving = true;
         postponeBtn.disabled = true;
         openBtn.disabled = true;
+        cancelBtn.disabled = true;
         cb.disabled = true;
         prioBtn.disabled = true;
 
@@ -1461,6 +1484,49 @@ const renderTaskList = (parentEl, items, { isCarryover = false } = {}) => {
         e.preventDefault();
         e.stopPropagation();
         app.workspace.openLinkText(item.filePath, "", "split");
+      });
+
+      cancelBtn.addEventListener("click", async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (item.__saving) return;
+        if (!window.__lifeos?.ops) {
+          new Notice("LifeOS is initializing, try again in a second.");
+          return;
+        }
+        item.__saving = true;
+        postponeBtn.disabled = true;
+        openBtn.disabled = true;
+        cancelBtn.disabled = true;
+        cb.disabled = true;
+        prioBtn.disabled = true;
+
+        const prevOpen = liveOpenCount;
+        const removedIdx = todayTasks.indexOf(item);
+        if (removedIdx !== -1) {
+          todayTasks.splice(removedIdx, 1);
+        }
+        liveOpenCount = Math.max(0, liveOpenCount - 1);
+        updateTodayHeaderCounts();
+        renderTasksPane();
+
+        try {
+          await cancelTask(item);
+          new Notice("Task canceled", 2200);
+        } catch (err) {
+          item.__saving = false;
+          if (removedIdx !== -1 && !todayTasks.includes(item)) {
+            todayTasks.push(item);
+            todayTasks.sort(compareTodayTasks);
+          }
+          liveOpenCount = prevOpen;
+          updateTodayHeaderCounts();
+          renderTasksPane();
+          console.error("LifeOS cancelTask error:", err);
+          new Notice(`Failed to cancel task: ${err?.message || err}`, 3500);
+        } finally {
+          item.__saving = false;
+        }
       });
     }
   }
@@ -1520,32 +1586,39 @@ const computeStackedSegments = (buckets, totalCount, totalH, baseLineY) => {
   return segs;
 };
 
-const formatDayTooltip = (dateIso, flowCount, allCount, allBuckets) => {
-  if (allCount <= 0) return `${dateIso}: 0 tasks`;
-  const routineCount = Math.max(0, allCount - flowCount);
-  const breakdownParts = DAY_SPHERE_KEYS
+const formatDayTooltip = (dateIso, dayPts, allCount, daySpherePts, allBuckets) => {
+  const safePts = roundPts(dayPts || 0);
+  if (allCount <= 0) return `${dateIso}: 0 pts`;
+  if (safePts < 0.005) {
+    const countParts = DAY_SPHERE_KEYS
+      .map((slug, orderIdx) => ({
+        slug,
+        val: Number(allBuckets?.[slug]) || 0,
+        orderIdx
+      }))
+      .filter((entry) => entry.val > 0)
+      .sort((a, b) => b.val - a.val || a.orderIdx - b.orderIdx)
+      .map((entry) => `${entry.slug === "other" ? "Other" : SPHERE_LABEL_MAP.get(entry.slug) || entry.slug} ${entry.val}`);
+    const breakdown = countParts.length > 0 ? ` (${countParts.join(", ")})` : "";
+    return `${dateIso}: 0 pts · ${allCount} unprioritized${breakdown}`;
+  }
+  const ptsParts = DAY_SPHERE_KEYS
     .map((slug, orderIdx) => ({
       slug,
-      count: Number(allBuckets?.[slug]) || 0,
+      val: roundPts(daySpherePts?.[slug] || 0),
       orderIdx
     }))
-    .filter((entry) => entry.count > 0)
-    .sort((a, b) => b.count - a.count || a.orderIdx - b.orderIdx)
-    .map((entry) => `${entry.slug === "other" ? "Other" : SPHERE_LABEL_MAP.get(entry.slug) || entry.slug} ${entry.count}`);
-  const breakdown = breakdownParts.length > 0 ? ` (${breakdownParts.join(", ")})` : "";
-  const plural = (n, one, many) => (Math.abs(Number(n) || 0) === 1 ? one : many);
-  if (flowCount > 0 && routineCount === 0) {
-    return `${dateIso}: ${flowCount} ${plural(flowCount, "key task", "key tasks")}${breakdown}`;
-  }
-  if (flowCount > 0 && routineCount > 0) {
-    return `${dateIso}: ${flowCount} ${plural(flowCount, "key task", "key tasks")} · ${routineCount} routine${breakdown}`;
-  }
-  return `${dateIso}: Flow 0 · ${routineCount} routine${breakdown}`;
+    .filter((entry) => entry.val >= 0.005)
+    .sort((a, b) => b.val - a.val || a.orderIdx - b.orderIdx)
+    .map((entry) => `${entry.slug === "other" ? "Other" : SPHERE_LABEL_MAP.get(entry.slug) || entry.slug} ${formatPts(entry.val)}`);
+  const breakdown = ptsParts.length > 0 ? ` (${ptsParts.join(", ")})` : "";
+  const taskWord = Math.abs(Number(allCount) || 0) === 1 ? "task" : "tasks";
+  return `${dateIso}: ${formatPts(safePts)} pts · ${allCount} ${taskWord}${breakdown}`;
 };
 
 renderRhythmModule = () => {
   rhythmEl.textContent = "";
-  const metrics = deriveMetrics(liveFlowCounts28, liveSphereStats);
+  const metrics = deriveMetrics(livePts28, liveSphereStats);
   const svgNs = "http://www.w3.org/2000/svg";
 
   const headEl = rhythmEl.createDiv({ cls: "bento-rhythm-head" });
@@ -1553,7 +1626,7 @@ renderRhythmModule = () => {
     cls: "bento-mood-pill",
     attr: {
       "data-mood": metrics.moodInfo.mood,
-      "aria-label": "Today's P1/P2: 0 rest · 1–2 warmup · 3–4 in flow · 5+ peak",
+      "aria-label": "Today's XP: <1 Void · 1–2.99 In Flow · 3+ Peak",
       "data-tooltip-position": "top"
     }
   });
@@ -1564,7 +1637,7 @@ renderRhythmModule = () => {
   const tempoItem = metricsGroup.createDiv({
     cls: "bento-metric-item",
     attr: {
-      "aria-label": "28d P1/P2 Rhythm (0–100) · target 3/day · soft decay",
+      "aria-label": "28d XP Rhythm (0–100) · target 2 pts/day · soft decay",
       "data-tooltip-position": "top"
     }
   });
@@ -1630,13 +1703,13 @@ renderRhythmModule = () => {
   ribbonStage.addEventListener("mouseleave", hideRibbonTooltip);
 
   const startOffset = 28 - rhythmWindow;
-  const sliceFlowCounts = liveFlowCounts28.slice(startOffset);
+  const slicePts = livePts28.slice(startOffset);
   const sliceAllCounts = liveAllCounts28.slice(startOffset);
-  const sliceFlowSpheres = liveFlowDaySpheres28.slice(startOffset);
+  const sliceSpherePts = liveDaySpherePts28.slice(startOffset);
   const sliceAllSpheres = liveAllDaySpheres28.slice(startOffset);
   const sliceDates = window28Dates.slice(startOffset);
-  const nBars = sliceFlowCounts.length;
-  const maxCount = Math.max(5, ...sliceFlowCounts);
+  const nBars = slicePts.length;
+  const maxPts = Math.max(3.5, ...slicePts);
 
   const drawRibbonSvg = (wPx, hPx) => {
     const W = Math.max(160, Math.round(wPx || 420));
@@ -1688,7 +1761,7 @@ renderRhythmModule = () => {
     const gap = nBars === 28 ? 4 : 9;
     const barW = Math.max(3, (plotW - gap * (nBars - 1)) / nBars);
 
-    const targetY = Math.round(baseLineY - (3 / maxCount) * maxBarH) + 0.5;
+    const targetY = Math.round(baseLineY - (DAILY_TARGET_PTS / maxPts) * maxBarH) + 0.5;
     const targetLine = document.createElementNS(svgNs, "line");
     targetLine.setAttribute("class", "bento-ribbon-target-line");
     targetLine.setAttribute("x1", String(plotX));
@@ -1704,7 +1777,7 @@ renderRhythmModule = () => {
     targetLabel.setAttribute("text-anchor", "end");
     targetLabel.setAttribute("dominant-baseline", "central");
     targetLabel.setAttribute("aria-hidden", "true");
-    targetLabel.textContent = "3";
+    targetLabel.textContent = formatPts(DAILY_TARGET_PTS);
     ribbonSvg.appendChild(targetLabel);
 
     const baseLine = document.createElementNS(svgNs, "line");
@@ -1716,7 +1789,7 @@ renderRhythmModule = () => {
     ribbonSvg.appendChild(baseLine);
 
     for (let i = 0; i < nBars; i++) {
-      const flowCount = sliceFlowCounts[i] || 0;
+      const dayPts = roundPts(slicePts[i] || 0);
       const allCount = sliceAllCounts[i] || 0;
       const dateIso = sliceDates[i];
       const isToday = i === nBars - 1;
@@ -1736,8 +1809,8 @@ renderRhythmModule = () => {
       colGroup.appendChild(slot);
 
       let y = baseLineY - 2.5;
-      if (flowCount > 0) {
-        const totalH = Math.max(6, Math.round((flowCount / maxCount) * maxBarH));
+      if (dayPts >= 0.25) {
+        const totalH = Math.max(6, Math.round((dayPts / maxPts) * maxBarH));
         y = baseLineY - totalH;
         const clipRx = Math.min(3.5, barW / 2, totalH / 2);
         const clipId = `bento-bar-clip-${ribbonGradUid}-${i}`;
@@ -1754,7 +1827,7 @@ renderRhythmModule = () => {
 
         const stackGroup = document.createElementNS(svgNs, "g");
         stackGroup.setAttribute("clip-path", `url(#${clipId})`);
-        const segs = computeStackedSegments(sliceFlowSpheres[i], flowCount, totalH, baseLineY);
+        const segs = computeStackedSegments(sliceSpherePts[i], dayPts, totalH, baseLineY);
         for (const seg of segs) {
           const segEl = document.createElementNS(svgNs, "rect");
           segEl.setAttribute("class", "bento-ribbon-seg");
@@ -1786,7 +1859,12 @@ renderRhythmModule = () => {
 
         const stackGroup = document.createElementNS(svgNs, "g");
         stackGroup.setAttribute("clip-path", `url(#${clipId})`);
-        const segs = computeStackedSegments(sliceAllSpheres[i], allCount, capH, baseLineY);
+        const segs = computeStackedSegments(
+          dayPts > 0 ? sliceSpherePts[i] : sliceAllSpheres[i],
+          dayPts > 0 ? dayPts : allCount,
+          capH,
+          baseLineY
+        );
         for (const seg of segs) {
           const segEl = document.createElementNS(svgNs, "rect");
           segEl.setAttribute("class", "bento-ribbon-seg is-routine-only");
@@ -1811,7 +1889,7 @@ renderRhythmModule = () => {
         colGroup.appendChild(bar);
       }
 
-      const tipLabel = formatDayTooltip(dateIso, flowCount, allCount, sliceAllSpheres[i]);
+      const tipLabel = formatDayTooltip(dateIso, dayPts, allCount, sliceSpherePts[i], sliceAllSpheres[i]);
       const tipTop = Math.round(y - 6);
       const tipCenterX = x + barW / 2;
       colGroup.addEventListener("mouseenter", () => {

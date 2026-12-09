@@ -5,7 +5,7 @@ const BASE_TIER = { id: "base", minLv: 1, maxLv: 24, label: "I · Base" };
 
 const getRuntime = () => window.__lifeos || null;
 const getProgression = () => getRuntime()?.schema?.progression || window.LIFEOS_SCHEMA?.progression || null;
-const getResonanceCap = () => getProgression()?.resonanceCap || 6;
+const getResonanceCap = () => getProgression()?.resonanceCap || 5;
 const formatRingValue = (v) =>
   (getRuntime()?.utils?.formatRingValue || window.__lifeosRhythm?.formatRingValue)?.(v) ?? null;
 const formatPts = (v) =>
