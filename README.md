@@ -2,7 +2,7 @@
 
 A local-first desktop LifeOS workspace template built on vanilla Obsidian Default Dark with 0 external themes, 0 network requests, and only 3 lightweight community plugins (`Dataview`, `Templater`, `Task Count`) alongside core `Obsidian Bases`.
 
-![Obsidian LifeOS Dashboard](./assets/daily-note.png)
+![Obsidian LifeOS Dashboard](./assets/dashboard.png)
 
 ## Target Environment
 
