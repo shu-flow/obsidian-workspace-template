@@ -306,6 +306,8 @@ const completeTask = async (item) => {
     throw new Error(`File not found: ${item.filePath}`);
   }
   const activeToday = getShiftedIso(0);
+  const dailyFileDate = String(item.filePath || "").match(/^04_Daily\/(\d{4}-\d{2}-\d{2})\.md$/)?.[1] || "";
+  const isSameDayDaily = item.kind !== "project" && dailyFileDate === activeToday;
   let changed = false;
   await app.vault.process(tfile, (content) => {
     const eol = content.includes("\r\n") ? "\r\n" : "\n";
@@ -315,7 +317,7 @@ const completeTask = async (item) => {
     const m = lines[idx].match(/^(\s*[-*+]\s+\[)(.)(\]\s+)(.*)$/);
     if (!m) return content;
     const body = m[4].replace(/\s*✅\s*\d{4}-\d{2}-\d{2}/g, "").trimEnd();
-    lines[idx] = `${m[1]}x${m[3]}${body} ✅${activeToday}`;
+    lines[idx] = isSameDayDaily ? `${m[1]}x${m[3]}${body}` : `${m[1]}x${m[3]}${body} ✅${activeToday}`;
     changed = true;
     return lines.join(eol);
   });
