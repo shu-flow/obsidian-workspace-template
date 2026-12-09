@@ -22,13 +22,13 @@ const PROGRESSION = SCHEMA?.progression || {
   curveId: "step-2000",
   resonanceCap: 5,
   dailyP1Cap: 3,
-  dailyTargetPts: 2.0,
+  dailyTargetPts: 1.8,
   dailyMoodThresholds: { flow: 1.0, peak: 3.0 },
   weights: { P1: 1.0, P2: 0.6, P3: 0.25, P4: 0.1, none: 0.0 },
   tiers: [{ id: "base", minLv: 1, maxLv: 24, label: "I · Base" }]
 };
 const RESONANCE_CAP = Number(PROGRESSION.resonanceCap) || 5;
-const DAILY_TARGET_PTS = Number(PROGRESSION.dailyTargetPts) || 2.0;
+const DAILY_TARGET_PTS = Number(PROGRESSION.dailyTargetPts) || 1.8;
 const MOOD_FLOW_MIN = Number(PROGRESSION.dailyMoodThresholds?.flow) || 1.0;
 const MOOD_PEAK_MIN = Number(PROGRESSION.dailyMoodThresholds?.peak) || 3.0;
 const PRIORITY_BY_RANK = new Map(
@@ -1637,7 +1637,7 @@ renderRhythmModule = () => {
   const tempoItem = metricsGroup.createDiv({
     cls: "bento-metric-item",
     attr: {
-      "aria-label": "28d XP Rhythm (0–100) · target 2 pts/day · soft decay",
+      "aria-label": `28d XP Rhythm (0–100) · target ${formatPts(DAILY_TARGET_PTS)} pts/day · soft decay`,
       "data-tooltip-position": "top"
     }
   });
@@ -1709,7 +1709,7 @@ renderRhythmModule = () => {
   const sliceAllSpheres = liveAllDaySpheres28.slice(startOffset);
   const sliceDates = window28Dates.slice(startOffset);
   const nBars = slicePts.length;
-  const maxPts = Math.max(3.5, ...slicePts);
+  const maxPts = Math.max(DAILY_TARGET_PTS * 1.5, ...slicePts);
 
   const drawRibbonSvg = (wPx, hPx) => {
     const W = Math.max(160, Math.round(wPx || 420));
@@ -1750,7 +1750,8 @@ renderRhythmModule = () => {
     );
     ribbonSvg.appendChild(defs);
 
-    const axisW = 16;
+    const targetLabelText = formatPts(DAILY_TARGET_PTS);
+    const axisW = targetLabelText.length <= 2 ? 16 : targetLabelText.length === 3 ? 22 : 27;
     const padRight = 0.5;
     const plotX = axisW;
     const plotW = Math.max(80, W - plotX - padRight);
@@ -1777,7 +1778,7 @@ renderRhythmModule = () => {
     targetLabel.setAttribute("text-anchor", "end");
     targetLabel.setAttribute("dominant-baseline", "central");
     targetLabel.setAttribute("aria-hidden", "true");
-    targetLabel.textContent = formatPts(DAILY_TARGET_PTS);
+    targetLabel.textContent = targetLabelText;
     ribbonSvg.appendChild(targetLabel);
 
     const baseLine = document.createElementNS(svgNs, "line");

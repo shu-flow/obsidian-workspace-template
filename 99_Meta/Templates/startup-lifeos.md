@@ -86,7 +86,7 @@ const LIFEOS_SCHEMA = {
     curveId: "step-2000",
     resonanceCap: 5,
     dailyP1Cap: 3,
-    dailyTargetPts: 2.0,
+    dailyTargetPts: 1.8,
     dailyMoodThresholds: { flow: 1.0, peak: 3.0 },
     weights: { P1: 1.0, P2: 0.6, P3: 0.25, P4: 0.1, none: 0.0 },
     tiers: [
