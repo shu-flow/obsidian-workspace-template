@@ -25,6 +25,12 @@ const PROGRESSION = SCHEMA?.progression || {
   dailyTargetPts: 1.8,
   dailyMoodThresholds: { flow: 1.0, peak: 3.0 },
   weights: { P1: 1.0, P2: 0.6, P3: 0.25, P4: 0.1, none: 0.0 },
+  projectXp: {
+    minTasks: 3,
+    stepWeight: 0.25,
+    baseCap: 3.0,
+    multipliers: { critical: 2.0, high: 1.5, medium: 1.0, low: 0.5 }
+  },
   tiers: [{ id: "base", minLv: 1, maxLv: 24, label: "I · Base" }]
 };
 const RESONANCE_CAP = Number(PROGRESSION.resonanceCap) || 5;
@@ -516,7 +522,18 @@ const progWeightsSig = [
   Number(progWeights.P4) || 0,
   Number(progWeights.none) || 0
 ].join(",");
-const cacheFingerprint = `v5|${progCurveId}|${RESONANCE_CAP}|${progWeightsSig}|${todayKey}|${dailyCount}|${projectCount}|${maxMtime}|${mtimeHash}`;
+const progProjXp = PROGRESSION.projectXp || {};
+const progProjMult = progProjXp.multipliers || {};
+const progProjXpSig = [
+  Number(progProjXp.minTasks) || 0,
+  Number(progProjXp.stepWeight) || 0,
+  Number(progProjXp.baseCap) || 0,
+  Number(progProjMult.critical) || 0,
+  Number(progProjMult.high) || 0,
+  Number(progProjMult.medium) || 0,
+  Number(progProjMult.low) || 0
+].join(",");
+const cacheFingerprint = `v5|${progCurveId}|${RESONANCE_CAP}|${progWeightsSig}|${progProjXpSig}|${todayKey}|${dailyCount}|${projectCount}|${maxMtime}|${mtimeHash}`;
 
 const todayPage = dv.page(`04_Daily/${todayKey}`);
 const allProjectPages = dv
@@ -664,14 +681,13 @@ for (const dp of dailyPages) {
 todayTasks.sort(compareTodayTasks);
 carryoverTasks.sort(compareCarryoverTasks);
 
-const DAY_SPHERE_KEYS = ["career", "tech", "study", "health", "hobby", "life", "other"];
+const DAY_SPHERE_KEYS = ["career", "tech", "health", "hobby", "life", "other"];
 const createEmptyDaySpheres28 =
   UTILS?.createEmptyDaySpheres28 ||
   (() =>
     Array.from({ length: 28 }, () => ({
       tech: 0,
       career: 0,
-      study: 0,
       health: 0,
       hobby: 0,
       life: 0,

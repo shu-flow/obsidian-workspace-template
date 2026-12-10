@@ -4,7 +4,6 @@ const projectTitle = tp.file.title;
 const areas = [
   { label: "Tech", sphere: "tech", link: "[[01_Areas/Tech|Tech]]", cover: "[[99_Meta/Covers/area-tech.webp]]" },
   { label: "Career", sphere: "career", link: "[[01_Areas/Career|Career]]", cover: "[[99_Meta/Covers/area-career.webp]]" },
-  { label: "Study", sphere: "study", link: "[[01_Areas/Study|Study]]", cover: "[[99_Meta/Covers/area-study.webp]]" },
   { label: "Health", sphere: "health", link: "[[01_Areas/Health|Health]]", cover: "[[99_Meta/Covers/area-health.webp]]" },
   { label: "Hobby", sphere: "hobby", link: "[[01_Areas/Hobby|Hobby]]", cover: "[[99_Meta/Covers/area-hobby.webp]]" },
   { label: "Life", sphere: "life", link: "[[01_Areas/Life|Life]]", cover: "[[99_Meta/Covers/area-life.webp]]" }
@@ -15,7 +14,7 @@ const pickedArea = (await tp.system.suggester(
   areas,
   false,
   "Select life area"
-)) || areas[5];
+)) || areas[4];
 
 const statuses = ["Active", "Backlog", "Paused", "Done", "Archived"];
 const pickedStatus = (await tp.system.suggester(
@@ -31,9 +30,9 @@ const pickedStatus = (await tp.system.suggester(
   "Initial status"
 )) || "Active";
 
-const priorities = ["Critical", "High", "Medium", "Low"];
+const priorities = ["Critical", "High", "Medium"];
 const pickedPriority = (await tp.system.suggester(
-  ["Critical", "High", "Medium", "Low"],
+  ["Critical", "High", "Medium"],
   priorities,
   false,
   "Project priority"
@@ -58,10 +57,12 @@ created: <% tp.date.now("YYYY-MM-DD") %>
 tasks_done: 0
 tasks_total: 0
 tasks_uncompleted: 0
-cssclasses: [note-project, sphere-<% pickedArea.sphere %>]
+cssclasses: [note-project, note-campaign, sphere-<% pickedArea.sphere %>]
 ---
 
-Brief project goal and completion criteria.
+```dataviewjs
+await dv.view("99_Meta/Views/campaign-board");
+```
 
 ## Tasks
 

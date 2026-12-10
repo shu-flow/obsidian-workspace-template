@@ -253,7 +253,9 @@ const nestedBlurSelectors = [
   ".lo-badge",
   ".bento-task-badge",
   ".bento-task-row",
-  ".lifeos-prio-popover"
+  ".lifeos-prio-popover",
+  ".cb-row",
+  ".cb-chip"
 ];
 for (const file of ["20-bento-home.css", "30-bases-clean.css", "40-lifeos-notes.css"]) {
   const clean = stripCssComments(cssContents[file] || "");
@@ -389,6 +391,9 @@ for (const req of [
   "container-name: area-hub",
   ".popover.hover-popover:has(.markdown-preview-view.area-hub)",
   ".ah-action-btn",
+  ".note-campaign",
+  "container-name: campaign-note",
+  ".popover.hover-popover:has(.markdown-preview-view.note-campaign)",
   "prefers-reduced-transparency: reduce"
 ]) {
   if (!notesCss.includes(req)) {
@@ -460,7 +465,6 @@ for (const rel of filesToScanHex) {
 const expectedWebpCovers = [
   "99_Meta/Covers/area-tech.webp",
   "99_Meta/Covers/area-career.webp",
-  "99_Meta/Covers/area-study.webp",
   "99_Meta/Covers/area-health.webp",
   "99_Meta/Covers/area-hobby.webp",
   "99_Meta/Covers/area-life.webp"
@@ -489,10 +493,10 @@ for (const rel of expectedWebpCovers) {
   }
 }
 if (!coversFailed) {
-  ok("covers.webpBinary: all 6 area-*.webp covers exist, pass RIFF....WEBP magic bytes & <= 100 KB");
+  ok("covers.webpBinary: all 5 area-*.webp covers exist, pass RIFF....WEBP magic bytes & <= 100 KB");
 }
 
-const staleAreaSvgRe = /area-(?:tech|career|study|health|hobby|life|<slug>)\.svg/i;
+const staleAreaSvgRe = /area-(?:tech|career|health|hobby|life|<slug>)\.svg/i;
 const filesToScanStaleSvg = [
   "AGENTS.md",
   "00_Home.md",
@@ -712,10 +716,14 @@ if (!startupMatch) {
       progFailed = true;
       fail("progression.config", "home-today/view.js fallback PROGRESSION missing resonanceCap: 5");
     }
-    const fpMatch = homeTodayJs.match(/const progCurveId[\s\S]*?const cacheFingerprint\s*=\s*`[^`]+`/);
-    if (!fpMatch || !fpMatch[0].includes("curveId") || !fpMatch[0].includes("RESONANCE_CAP")) {
+    if (!progBlock.includes("projectXp:")) {
       progFailed = true;
-      fail("progression.cacheFingerprint", "home-today/view.js cacheFingerprint must include curveId and resonanceCap");
+      fail("progression.projectXp", "Missing projectXp config in LIFEOS_SCHEMA.progression");
+    }
+    const fpMatch = homeTodayJs.match(/const progCurveId[\s\S]*?const cacheFingerprint\s*=\s*`[^`]+`/);
+    if (!fpMatch || !fpMatch[0].includes("curveId") || !fpMatch[0].includes("RESONANCE_CAP") || !fpMatch[0].includes("progProjXpSig")) {
+      progFailed = true;
+      fail("progression.cacheFingerprint", "home-today/view.js cacheFingerprint must include curveId, resonanceCap, and progProjXpSig");
     }
     if (!progFailed) {
       ok('progression.step2000: curveId="step-2000", resonanceCap=5, weights(1/0.6/0.25/0.1/0), cacheFingerprint & 0 stale 3000/0.65 verified');
@@ -772,11 +780,73 @@ if (areaHeaderJs) {
     }
   }
 }
+
+const campaignBoardJs = readRel("99_Meta/Views/campaign-board/view.js") || "";
+if (campaignBoardJs) {
+  let cbFailed = false;
+  try {
+    new AsyncFunction(campaignBoardJs);
+  } catch (err) {
+    cbFailed = true;
+    fail("99_Meta/Views/campaign-board/view.js syntax", err.message);
+  }
+  if (forbiddenContainsRe.test(campaignBoardJs)) {
+    cbFailed = true;
+    fail("99_Meta/Views/campaign-board/view.js", "Forbidden DOM call");
+  }
+  if (/\.style\.(?:color|backgroundColor)\s*=/.test(campaignBoardJs)) {
+    cbFailed = true;
+    fail("99_Meta/Views/campaign-board/view.js", "Forbidden inline style.color / style.backgroundColor");
+  }
+  if (forbiddenSvgAriaLabelRe.test(campaignBoardJs)) {
+    cbFailed = true;
+    fail("99_Meta/Views/campaign-board/view.js", "Forbidden aria-label on SVG");
+  }
+  if (/\b(?:fetch|requestUrl)\s*\(/.test(campaignBoardJs)) {
+    cbFailed = true;
+    fail("99_Meta/Views/campaign-board/view.js", "Forbidden external fetch()/requestUrl() call");
+  }
+  if (campaignBoardJs.includes("✅")) {
+    cbFailed = true;
+    fail("campaign.rhythmIsolation", "Forbidden ✅ token in campaign-board/view.js");
+  }
+  for (const req of [".popover.hover-popover", "localStorage"]) {
+    if (!campaignBoardJs.includes(req)) {
+      cbFailed = true;
+      fail("99_Meta/Views/campaign-board/view.js", `Missing ${req}`);
+    }
+  }
+  const openProjectMatch = startupMd.match(/const openProject\s*=\s*\([\s\S]*?\n\s*\};/);
+  if (!openProjectMatch || !openProjectMatch[0].includes("note-campaign") || !openProjectMatch[0].includes("99_Meta/Views/campaign-board")) {
+    cbFailed = true;
+    fail("campaign.openProject", "startup-lifeos.md openProject() must emit note-campaign and 99_Meta/Views/campaign-board");
+  } else if (openProjectMatch[0].includes("selectedMode") || openProjectMatch[0].includes('label: "Mode"')) {
+    cbFailed = true;
+    fail("campaign.openProject", "startup-lifeos.md openProject() must not expose Standard/Campaign Mode toggle");
+  }
+  for (const projRel of listRelFiles("02_Projects", ".md")) {
+    const projTxt = readRel(projRel) || "";
+    const fm = extractFrontmatter(projTxt);
+    if (!/note-campaign/.test(fm)) {
+      cbFailed = true;
+      fail("campaign.projectView", `${projRel} is missing note-campaign in cssclasses`);
+    }
+    if (!projTxt.includes('dv.view("99_Meta/Views/campaign-board")')) {
+      cbFailed = true;
+      fail("campaign.projectView", `${projRel} is missing dv.view("99_Meta/Views/campaign-board")`);
+    }
+  }
+  if (!cbFailed) {
+    ok("campaign.mode: campaign-board/view.js syntax, Rhythm isolation, openProject() & 02_Projects/*.md campaign contract verified");
+  }
+}
+
 {
   const viewResetTargets = [
     { rel: "99_Meta/Views/home-header/view.js", src: homeHeaderJs, mountToken: "dv.container.createDiv" },
     { rel: "99_Meta/Views/home-today/view.js", src: homeTodayJs, mountToken: "dv.container.createDiv" },
-    { rel: "99_Meta/Views/area-header/view.js", src: areaHeaderJs, mountToken: "dv.container.appendChild" }
+    { rel: "99_Meta/Views/area-header/view.js", src: areaHeaderJs, mountToken: "dv.container.appendChild" },
+    { rel: "99_Meta/Views/campaign-board/view.js", src: campaignBoardJs, mountToken: "dv.container.appendChild" }
   ];
   let resetFailed = false;
   for (const { rel, src, mountToken } of viewResetTargets) {
@@ -788,7 +858,7 @@ if (areaHeaderJs) {
     }
   }
   if (!resetFailed) {
-    ok('views.containerReset: home-header, home-today & area-header clear dv.container.textContent = "" before mounting');
+    ok('views.containerReset: home-header, home-today, area-header & campaign-board clear dv.container.textContent = "" before mounting');
   }
 }
 ok("Templates, Scripts, startup-lifeos & area-header/view.js syntax and invariants verified");
@@ -851,7 +921,6 @@ ok("00_Home.md 4 flat callouts + dv.view(home-{header,today}), 0 network calls, 
 const areaExpectations = {
   "01_Areas/Tech.md": { title: "Tech", slug: "tech", projView: "Projects" },
   "01_Areas/Career.md": { title: "Career", slug: "career", projView: "Projects" },
-  "01_Areas/Study.md": { title: "Study", slug: "study", projView: "Projects" },
   "01_Areas/Health.md": { title: "Health", slug: "health", projView: "Projects · Light" },
   "01_Areas/Hobby.md": { title: "Hobby", slug: "hobby", projView: "Projects · Light" },
   "01_Areas/Life.md": { title: "Life", slug: "life", projView: "Projects" }
@@ -883,7 +952,7 @@ for (const [rel, exp] of Object.entries(areaExpectations)) {
     }
   }
 }
-ok("All 6 Area hubs have flat showcase structure, 1-word titles & 2 Area_Hub.base embeds");
+ok("All 5 Area hubs have flat showcase structure, 1-word titles & 2 Area_Hub.base embeds");
 
 // 11. Bases 1.15.1 checks
 const baseChecks = {
@@ -1096,27 +1165,50 @@ if (!editableFailed) {
   ok("bases.editableProjectProperties: Area_Hub.base#Projects & Projects.base#All Projects expose native editable columns");
 }
 
-const CANONICAL_PRIORITIES = ["Critical", "High", "Medium", "Low"];
+const CANONICAL_PROJECT_PRIORITIES = ["Critical", "High", "Medium"];
+const CANONICAL_TASK_PRIORITIES = ["Critical", "High", "Medium", "Low"];
 let prioFailed = false;
 const agentsMd = readRel("AGENTS.md") || "";
 const tplProjectMd = readRel("99_Meta/Templates/tpl-project.md") || "";
-for (const p of CANONICAL_PRIORITIES) {
+for (const p of CANONICAL_PROJECT_PRIORITIES) {
   if (!agentsMd.includes(p)) {
     prioFailed = true;
-    fail("schema.priorityConsistency", `AGENTS.md missing canonical priority "${p}"`);
+    fail("schema.priorityConsistency", `AGENTS.md missing canonical project priority "${p}"`);
   }
   if (!tplProjectMd.includes(`"${p}"`)) {
     prioFailed = true;
-    fail("schema.priorityConsistency", `tpl-project.md missing canonical priority "${p}"`);
-  }
-  if (!startupMd.includes(`value: "${p}"`)) {
-    prioFailed = true;
-    fail("schema.priorityConsistency", `startup-lifeos.md missing canonical priority value "${p}"`);
+    fail("schema.priorityConsistency", `tpl-project.md missing canonical project priority "${p}"`);
   }
 }
-if (agentsMd.includes("`priority` (`P1`–`P4`)")) {
+if (/\bconst priorities\s*=\s*\[[^\]]*"Low"/.test(tplProjectMd)) {
   prioFailed = true;
-  fail("schema.priorityConsistency", "AGENTS.md still documents legacy P1-P4 project priority enum");
+  fail("schema.priorityConsistency", 'tpl-project.md must restrict project priorities to Critical/High/Medium (no "Low")');
+}
+for (const p of CANONICAL_TASK_PRIORITIES) {
+  if (!startupMd.includes(`value: "${p}"`)) {
+    prioFailed = true;
+    fail("schema.priorityConsistency", `startup-lifeos.md missing canonical task priority value "${p}"`);
+  }
+}
+const projPrioBlockMatch = startupMd.match(/projectPriorities:\s*\[([\s\S]*?)\]/);
+if (!projPrioBlockMatch) {
+  prioFailed = true;
+  fail("schema.priorityConsistency", "startup-lifeos.md missing LIFEOS_SCHEMA.projectPriorities");
+} else {
+  for (const p of CANONICAL_PROJECT_PRIORITIES) {
+    if (!projPrioBlockMatch[1].includes(`value: "${p}"`)) {
+      prioFailed = true;
+      fail("schema.priorityConsistency", `startup-lifeos.md projectPriorities missing "${p}"`);
+    }
+  }
+  if (projPrioBlockMatch[1].includes('value: "Low"')) {
+    prioFailed = true;
+    fail("schema.priorityConsistency", 'startup-lifeos.md projectPriorities must not include "Low"');
+  }
+}
+if (agentsMd.includes("`priority` (`P1`–`P4`)") || agentsMd.includes("`Critical`|`High`|`Medium`|`Low`")) {
+  prioFailed = true;
+  fail("schema.priorityConsistency", "AGENTS.md still documents legacy 4-level project priority enum");
 }
 if (!/^due:/m.test(tplProjectMd) || /if\s*\(\s*dueValue\s*\)\s*\{[^}]*due:/s.test(tplProjectMd)) {
   prioFailed = true;
@@ -1128,10 +1220,10 @@ if (!startupMd.includes('dueValue ? `due: ${dueValue}` : "due:"')) {
 }
 for (const baseRel of ["98_Bases/Area_Hub.base", "98_Bases/Projects.base", "98_Bases/Related.base"]) {
   const bTxt = readRel(baseRel) || "";
-  for (const p of CANONICAL_PRIORITIES) {
+  for (const p of CANONICAL_TASK_PRIORITIES) {
     if (!bTxt.includes(`priority == "${p}"`)) {
       prioFailed = true;
-      fail("schema.priorityConsistency", `${baseRel} missing canonical priority "${p}"`);
+      fail("schema.priorityConsistency", `${baseRel} missing priority "${p}"`);
     }
   }
   for (const pCode of ["P1", "P2", "P3", "P4"]) {
@@ -1145,13 +1237,13 @@ for (const projRel of listRelFiles("02_Projects", ".md")) {
   const fm = extractFrontmatter(readRel(projRel) || "");
   const pm = fm.match(/^priority:\s*(.+?)\s*$/m);
   const val = pm ? pm[1].trim().replace(/^["']|["']$/g, "") : "";
-  if (!CANONICAL_PRIORITIES.includes(val)) {
+  if (!CANONICAL_PROJECT_PRIORITIES.includes(val)) {
     prioFailed = true;
-    fail("schema.priorityConsistency", `${projRel} has non-canonical priority "${val}"`);
+    fail("schema.priorityConsistency", `${projRel} has non-canonical project priority "${val}" (expected Critical/High/Medium)`);
   }
 }
 if (!prioFailed) {
-  ok("schema.priorityConsistency: AGENTS.md, tpl-project.md, startup-lifeos.md, .base & 02_Projects/*.md aligned");
+  ok("schema.priorityConsistency: AGENTS.md, tpl-project.md, startup-lifeos.md (P1-P3 projects), .base & 02_Projects/*.md aligned");
 }
 
 // 12. WebClipper JSON sync
@@ -1339,6 +1431,40 @@ ok("Obsidian configs (task-count, daily-notes Single Owner, workspaces, appearan
   }
   if (!kbRemovedFailed) {
     ok("knowledge.removed: 4 Knowledge paths deleted & 0 leftover tokens in JS/Bases/Areas/Templater/AGENTS");
+  }
+}
+
+// 16b. Study sphere removal guard (5-sphere architecture)
+{
+  let studyRemovedFailed = false;
+  const removedStudyPaths = [
+    "01_Areas/Study.md",
+    "99_Meta/Covers/area-study.webp"
+  ];
+  for (const rel of removedStudyPaths) {
+    if (fs.existsSync(path.join(VAULT_ROOT, rel))) {
+      studyRemovedFailed = true;
+      fail("study.removed", `Removed path still exists: ${rel}`);
+    }
+  }
+  const studyTokenRe = /\bstudy\b/i;
+  const studyCleanFiles = [
+    "AGENTS.md",
+    ...listRelFiles("01_Areas", ".md"),
+    ...walkRelFiles("98_Bases"),
+    ...walkRelFiles("99_Meta/Templates"),
+    ...walkRelFiles("99_Meta/Views"),
+    ...listRelFiles(".obsidian/snippets", ".css")
+  ];
+  for (const rel of studyCleanFiles) {
+    const txt = readRel(rel) || "";
+    if (studyTokenRe.test(txt)) {
+      studyRemovedFailed = true;
+      fail("study.removed", `Forbidden Study sphere token found in ${rel}`);
+    }
+  }
+  if (!studyRemovedFailed) {
+    ok("study.removed: Study area & cover deleted & 0 leftover tokens in CSS/JS/Bases/Areas/Templates/AGENTS");
   }
 }
 

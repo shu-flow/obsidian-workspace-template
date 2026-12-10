@@ -26,14 +26,6 @@ const LIFEOS_SCHEMA = {
       cover: "[[99_Meta/Covers/area-career.webp]]"
     },
     {
-      key: "Study",
-      slug: "study",
-      label: "Study",
-      target: "01_Areas/Study",
-      link: "[[01_Areas/Study|Study]]",
-      cover: "[[99_Meta/Covers/area-study.webp]]"
-    },
-    {
       key: "Health",
       slug: "health",
       label: "Health",
@@ -76,6 +68,11 @@ const LIFEOS_SCHEMA = {
     { value: "Medium", slug: "medium", label: "P3", fullLabel: "Medium" },
     { value: "Low", slug: "low", label: "P4", fullLabel: "Low" }
   ],
+  projectPriorities: [
+    { value: "Critical", slug: "critical", label: "P1", fullLabel: "Critical" },
+    { value: "High", slug: "high", label: "P2", fullLabel: "High" },
+    { value: "Medium", slug: "medium", label: "P3", fullLabel: "Medium" }
+  ],
   resourceStatuses: [
     { value: "Inbox", slug: "inbox", label: "Inbox" },
     { value: "Reading", slug: "reading", label: "Reading" },
@@ -89,6 +86,12 @@ const LIFEOS_SCHEMA = {
     dailyTargetPts: 1.8,
     dailyMoodThresholds: { flow: 1.0, peak: 3.0 },
     weights: { P1: 1.0, P2: 0.6, P3: 0.25, P4: 0.1, none: 0.0 },
+    projectXp: {
+      minTasks: 3,
+      stepWeight: 0.25,
+      baseCap: 3.0,
+      multipliers: { critical: 2.0, high: 1.5, medium: 1.0, low: 0.5 }
+    },
     tiers: [
       { id: "base", minLv: 1, maxLv: 24, label: "I · Base" },
       { id: "ascent", minLv: 25, maxLv: 49, label: "II · Ascent" },
@@ -103,7 +106,6 @@ window.LIFEOS_SCHEMA = LIFEOS_SCHEMA;
 const LIFEOS_SPHERE_ALIAS_MAP = new Map([
   ["tech", "tech"],
   ["career", "career"],
-  ["study", "study"],
   ["health", "health"],
   ["hobby", "hobby"],
   ["life", "life"]
@@ -179,7 +181,7 @@ const resolveSphereFromAreaAndClasses = (areaVal, cssclasses) => {
       ? [cssclasses]
       : [];
   for (const c of classes) {
-    const m = String(c || "").match(/^(?:sphere|area)-(tech|career|study|health|hobby|life)$/i);
+    const m = String(c || "").match(/^(?:sphere|area)-(tech|career|health|hobby|life)$/i);
     if (m) return m[1].toLowerCase();
   }
   return "";
@@ -338,7 +340,6 @@ const createEmptyDaySpheres28 = () =>
   Array.from({ length: 28 }, () => ({
     tech: 0,
     career: 0,
-    study: 0,
     health: 0,
     hobby: 0,
     life: 0,
@@ -763,7 +764,7 @@ const syncProjectTaskCount = async (tfile) => {
   const uncompletedKey = tcSettings.uncompletedTasksCount || "tasks_uncompleted";
   const doneStatuses = Array.isArray(tcSettings.completedTasksStatuses)
     ? tcSettings.completedTasksStatuses
-    : ["x"];
+    : ["x", "X"];
   const openStatuses = Array.isArray(tcSettings.uncompletedTasksStatuses)
     ? tcSettings.uncompletedTasksStatuses
     : [" "];
@@ -780,11 +781,47 @@ const syncProjectTaskCount = async (tfile) => {
     }
   }
 
+  const cachedFm = app.metadataCache.getFileCache(tfile)?.frontmatter;
+  const fmClasses = Array.isArray(cachedFm?.cssclasses)
+    ? cachedFm.cssclasses
+    : typeof cachedFm?.cssclasses === "string"
+      ? [cachedFm.cssclasses]
+      : [];
+  const isCampaignNote =
+    fmClasses.some((c) => String(c || "").trim() === "note-campaign") ||
+    (startIdx > 0 && lines.slice(0, startIdx).some((l) => /\bnote-campaign\b/.test(l)));
+
   const fence = createFenceTracker();
+  let scanStart = startIdx;
+  let scanEnd = lines.length;
+  if (isCampaignNote) {
+    let tasksStart = -1;
+    let tasksEnd = lines.length;
+    for (let i = startIdx; i < lines.length; i++) {
+      if (fence.check(lines[i]) || fence.isInFence()) continue;
+      if (tasksStart === -1) {
+        if (/^##\s+Tasks\s*$/i.test(lines[i])) {
+          tasksStart = i;
+        }
+      } else if (/^#{1,2}\s/.test(lines[i])) {
+        tasksEnd = i;
+        break;
+      }
+    }
+    if (tasksStart === -1) {
+      scanStart = lines.length;
+      scanEnd = lines.length;
+    } else {
+      scanStart = tasksStart + 1;
+      scanEnd = tasksEnd;
+    }
+    fence.reset();
+  }
+
   let done = 0;
   let open = 0;
 
-  for (let i = startIdx; i < lines.length; i++) {
+  for (let i = scanStart; i < scanEnd; i++) {
     const line = lines[i];
     if (fence.check(line) || fence.isInFence()) continue;
     const tm = line.match(/^\s*[-*+]\s+\[(.)\]\s+/);
@@ -795,6 +832,15 @@ const syncProjectTaskCount = async (tfile) => {
   }
 
   const total = done + open;
+  if (
+    cachedFm &&
+    cachedFm[doneKey] === done &&
+    cachedFm[totalKey] === total &&
+    cachedFm[uncompletedKey] === open
+  ) {
+    return;
+  }
+
   await app.fileManager.processFrontMatter(tfile, (fm) => {
     fm[doneKey] = done;
     fm[totalKey] = total;
@@ -1939,7 +1985,10 @@ window.__lifeos = {
         );
         const taskLine = takeToday ? `- [ ] ${cleanTask} ⏳${today}` : `- [ ] ${cleanTask}`;
         await app.vault.process(projectFile, (content) => appendTaskToProjectContent(content, taskLine));
-        await syncProjectTaskCount(projectFile);
+        const tc = app.plugins?.getPlugin("task-count")?.settings;
+        if (!(tc?.enableTasksCount && tc?.autoTasksCount)) {
+          await syncProjectTaskCount(projectFile);
+        }
         new Notice(
           takeToday
             ? `Added to "${targetOpt?.label || projectFile.basename}" for today`
@@ -2020,7 +2069,7 @@ window.__lifeos = {
         row.appendChild(
           createChipGroup({
             label: "Priority",
-            options: LIFEOS_SCHEMA.priorities.map((p) => ({
+            options: LIFEOS_SCHEMA.projectPriorities.map((p) => ({
               ...p,
               tooltip: `${p.label} — ${p.fullLabel}`
             })),
@@ -2071,6 +2120,20 @@ window.__lifeos = {
         const today = getShiftedIsoDate(0);
         const displayTitle = rawTitle.replace(/\r?\n+/g, " ");
 
+        const cssClassesLine = `cssclasses: [note-project, note-campaign, sphere-${selectedArea.slug}]`;
+
+        const bodyLines = [
+          "```dataviewjs",
+          'await dv.view("99_Meta/Views/campaign-board");',
+          "```",
+          "",
+          "## Tasks",
+          "",
+          "## Related Notes",
+          "",
+          "![[98_Bases/Related.base]]"
+        ];
+
         const projectContent = [
           "---",
           "type: project",
@@ -2084,23 +2147,17 @@ window.__lifeos = {
           "tasks_done: 0",
           "tasks_total: 0",
           "tasks_uncompleted: 0",
-          `cssclasses: [note-project, sphere-${selectedArea.slug}]`,
+          cssClassesLine,
           "---",
           "",
-          "Brief project goal and completion criteria.",
-          "",
-          "## Tasks",
-          "",
-          "## Related Notes",
-          "",
-          "![[98_Bases/Related.base]]"
+          ...bodyLines
         ].join("\n");
 
         const createdFile = await app.vault.create(`${folderPath}/${safeTitle}.md`, projectContent);
         new Notice(`Project "${safeTitle}" created`, 2500);
         invalidateRhythmAndRefresh(200);
         close({ restoreFocus: false });
-        await app.workspace.getLeaf(false).openFile(createdFile);
+        await app.workspace.getLeaf(false).openFile(createdFile, { state: { mode: "preview" } });
         return false;
       }
     });
@@ -2156,7 +2213,7 @@ if (!window.__lifeosCommandsRegistered) {
    LifeOS Shared Rhythm Service (window.__lifeosRhythm) + Area Hub Auto-Preview
    ========================================================================== */
 (() => {
-  const SPHERE_SLUGS = ["tech", "career", "study", "health", "hobby", "life"];
+  const SPHERE_SLUGS = ["tech", "career", "health", "hobby", "life"];
   const PROGRESSION = LIFEOS_SCHEMA.progression;
   const RESONANCE_CAP = PROGRESSION.resonanceCap;
 
@@ -2263,14 +2320,34 @@ if (!window.__lifeosCommandsRegistered) {
           if (pTitle) projectSphereLookup.set(pTitle, slug);
         }
 
+        const isValidCompletedDate = (val) => {
+          if (!val) return false;
+          if (typeof val === "string") return /^\d{4}-\d{2}-\d{2}$/.test(val.trim());
+          if (typeof val.toFormat === "function" && val.isValid !== false) {
+            return /^\d{4}-\d{2}-\d{2}$/.test(val.toFormat("yyyy-MM-dd"));
+          }
+          if (typeof val.toISODate === "function" && val.isValid !== false) {
+            return /^\d{4}-\d{2}-\d{2}$/.test(String(val.toISODate() || ""));
+          }
+          if (val instanceof Date && !Number.isNaN(val.getTime())) return true;
+          return /^\d{4}-\d{2}-\d{2}$/.test(String(val).trim());
+        };
+        const isProjXpEligible =
+          proj.status === "Done" ||
+          (proj.status === "Archived" && isValidCompletedDate(proj.completed));
+
         const projTasks = proj.file?.tasks ? Array.from(proj.file.tasks) : [];
         const projPath = String(proj.file?.path || "");
+        let eligibleDone = 0;
         for (const t of projTasks) {
           const raw = String(t.text || "").trim();
           if (!raw) continue;
           const status = String(t.status || (t.completed ? "x" : " "));
           if (status !== "x" && status !== "X") continue;
           const doneDate = extractDateByIcon(raw, "✅");
+          if (!(TASK_PRIO_PREFIX_RE.test(raw) && doneDate)) {
+            eligibleDone++;
+          }
           if (!doneDate || doneDate > todayKey) continue;
           completedEntries.push({
             raw,
@@ -2284,6 +2361,32 @@ if (!window.__lifeosCommandsRegistered) {
           if (idx !== undefined) {
             allCounts28[idx]++;
             allDaySpheres28[idx][projBucket]++;
+          }
+        }
+
+        if (isProjXpEligible && slug && sphereAccum[slug]) {
+          const pxp = PROGRESSION.projectXp || {};
+          const minTasks = Number(pxp.minTasks) || 3;
+          if (eligibleDone >= minTasks) {
+            const stepWeight = Number(pxp.stepWeight) || 0.25;
+            const baseCap = Number(pxp.baseCap) || 3.0;
+            const multMap = pxp.multipliers || {};
+            const prioRank = getPriorityRank(proj.priority);
+            const prioKey =
+              prioRank === 1
+                ? "critical"
+                : prioRank === 2
+                  ? "high"
+                  : prioRank === 3
+                    ? "medium"
+                    : prioRank === 4
+                      ? "low"
+                      : "medium";
+            const mult = Number(multMap[prioKey]) || 1.0;
+            const projXp = roundPts(Math.min(baseCap, eligibleDone * stepWeight) * mult);
+            if (projXp > 0) {
+              sphereAccum[slug].totalPtsRaw += projXp;
+            }
           }
         }
       }
@@ -2524,7 +2627,7 @@ if (!window.__lifeosCommandsRegistered) {
     }
   };
 
-  /* Auto-Reading View for 01_Areas/*.md (respects Ctrl+Click and manual Ctrl+E) */
+  /* Auto-Reading View for 01_Areas/*.md and 02_Projects/*.md (respects Ctrl+Click and manual Ctrl+E) */
   if (typeof window.__lifeosAreaAutoPreviewCleanup === "function") {
     try {
       window.__lifeosAreaAutoPreviewCleanup();
@@ -2532,6 +2635,10 @@ if (!window.__lifeosCommandsRegistered) {
   }
 
   const openedAreaPathByLeaf = new WeakMap();
+  const isAutoPreviewPath = (path) =>
+    typeof path === "string" &&
+    (path.startsWith("01_Areas/") || path.startsWith("02_Projects/")) &&
+    path.endsWith(".md");
 
   const enforceAreaPreviewForFile = (file) => {
     const mdLeaves = app.workspace.getLeavesOfType("markdown");
@@ -2543,8 +2650,7 @@ if (!window.__lifeosCommandsRegistered) {
       }
     }
 
-    if (!file || typeof file.path !== "string") return;
-    if (!file.path.startsWith("01_Areas/") || !file.path.endsWith(".md")) return;
+    if (!file || !isAutoPreviewPath(file.path)) return;
 
     for (const leaf of mdLeaves) {
       if (leaf.view?.file?.path !== file.path) continue;
@@ -2563,11 +2669,14 @@ if (!window.__lifeosCommandsRegistered) {
   const fileOpenRef = app.workspace.on("file-open", (file) => {
     enforceAreaPreviewForFile(file);
   });
+  const activeLeafRef = app.workspace.on("active-leaf-change", (leaf) => {
+    enforceAreaPreviewForFile(leaf?.view?.file);
+  });
 
   app.workspace.onLayoutReady(() => {
     for (const leaf of app.workspace.getLeavesOfType("markdown")) {
       const f = leaf.view?.file;
-      if (f && typeof f.path === "string" && f.path.startsWith("01_Areas/") && f.path.endsWith(".md")) {
+      if (f && isAutoPreviewPath(f.path)) {
         enforceAreaPreviewForFile(f);
       }
     }
@@ -2575,6 +2684,7 @@ if (!window.__lifeosCommandsRegistered) {
 
   window.__lifeosAreaAutoPreviewCleanup = () => {
     try { app.workspace.offref(fileOpenRef); } catch {}
+    try { app.workspace.offref(activeLeafRef); } catch {}
   };
 })();
 

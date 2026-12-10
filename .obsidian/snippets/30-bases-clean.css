@@ -200,6 +200,26 @@ body.theme-dark :is(.bases-view[data-view-name="Active Cards"], .home-bento .bas
   background: var(--note-accent, var(--sphere-tech));
 }
 
+.bh-prog-fill[data-sphere="tech"] {
+  background: var(--sphere-tech);
+}
+
+.bh-prog-fill[data-sphere="career"] {
+  background: var(--sphere-career);
+}
+
+.bh-prog-fill[data-sphere="health"] {
+  background: var(--sphere-health);
+}
+
+.bh-prog-fill[data-sphere="hobby"] {
+  background: var(--sphere-hobby);
+}
+
+.bh-prog-fill[data-sphere="life"] {
+  background: var(--sphere-life);
+}
+
 .bh-prog-val {
   flex: 0 0 auto;
   font-family: var(--font-interface);
@@ -626,10 +646,6 @@ body.theme-dark .bases-view[data-view-type="table"] .bases-tbody > .bases-tr:has
   --los-row-accent: var(--sphere-career);
 }
 
-body.theme-dark .bases-view[data-view-type="table"] .bases-tbody > .bases-tr:has([data-sphere="study"]) {
-  --los-row-accent: var(--sphere-study);
-}
-
 body.theme-dark .bases-view[data-view-type="table"] .bases-tbody > .bases-tr:has([data-sphere="health"]) {
   --los-row-accent: var(--sphere-health);
 }
@@ -1020,9 +1036,6 @@ body.theme-dark .markdown-preview-view.note-project .bases-embed .bases-header {
   [data-href="Career"],
   [data-href="01_Areas/Career"],
   [data-href="01_Areas/Career.md"],
-  [data-href="Study"],
-  [data-href="01_Areas/Study"],
-  [data-href="01_Areas/Study.md"],
   [data-href="Health"],
   [data-href="01_Areas/Health"],
   [data-href="01_Areas/Health.md"],
@@ -1055,12 +1068,6 @@ body.theme-dark .markdown-preview-view.note-project .bases-embed .bases-header {
   color: var(--sphere-career);
   background-color: var(--sphere-career-bg);
   border-color: var(--sphere-career-border);
-}
-
-.bases-view[data-view-type="table"] .bases-td[data-property="note.area"] .internal-link:is([data-href="Study"], [data-href="01_Areas/Study"], [data-href="01_Areas/Study.md"]) {
-  color: var(--sphere-study);
-  background-color: var(--sphere-study-bg);
-  border-color: var(--sphere-study-border);
 }
 
 .bases-view[data-view-type="table"] .bases-td[data-property="note.area"] .internal-link:is([data-href="Health"], [data-href="01_Areas/Health"], [data-href="01_Areas/Health.md"]) {
