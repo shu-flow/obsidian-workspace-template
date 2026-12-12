@@ -457,8 +457,6 @@ const buildFallbackDailyContent = (isoDate) => {
     "---",
     "## Tasks",
     "",
-    "### Extra",
-    "",
     "## Notes",
     ""
   ].join("\n");
@@ -592,30 +590,14 @@ const appendTaskToDailyContent = (content, taskLine, preferredSection = "Tasks")
   return lines.join(eol);
 };
 
-const detectDailyTaskSection = (content, lineIdx) => {
-  const lines = String(content || "").split(/\r?\n/);
-  const limit = Number.isInteger(lineIdx)
-    ? Math.max(0, Math.min(lineIdx, lines.length - 1))
-    : lines.length - 1;
-  const fence = createFenceTracker();
-  let currentSection = "Tasks";
-  for (let i = 0; i <= limit; i++) {
-    if (fence.check(lines[i])) continue;
-    if (fence.isInFence()) continue;
-    const m = lines[i].match(/^#{1,6}\s+(.+?)\s*$/);
-    if (m) {
-      currentSection = /^extra$/i.test(m[1]) ? "Extra" : "Tasks";
-    }
-  }
-  return currentSection;
-};
+const detectDailyTaskSection = () => "Tasks";
 
-const moveTaskBetweenDailySections = async (tfile, lineIdx, targetSection, expectedCleanText = "") => {
+const moveTaskBetweenDailySections = async (tfile, lineIdx, _targetSection, expectedCleanText = "") => {
   const file = typeof tfile === "string" ? app.vault.getAbstractFileByPath(tfile) : tfile;
   if (!file || "children" in file) {
     throw new Error("Daily note file not found.");
   }
-  const normalizedTarget = /^extra$/i.test(String(targetSection || "")) ? "Extra" : "Tasks";
+  const normalizedTarget = "Tasks";
   const stripDates = (text) =>
     String(text || "")
       .replace(/\s*⏳\s*\d{4}-\d{2}-\d{2}/g, "")
@@ -652,40 +634,6 @@ const moveTaskBetweenDailySections = async (tfile, lineIdx, targetSection, expec
 
     lines.splice(resolvedIdx, 1);
     const bodyWithoutLine = lines.join(eol);
-    if (normalizedTarget === "Extra") {
-      const fence = createFenceTracker();
-      let hasExtra = false;
-      let tasksIdx = -1;
-      for (let i = 0; i < lines.length; i++) {
-        if (fence.check(lines[i])) continue;
-        if (fence.isInFence()) continue;
-        if (/^#{2,3}\s+Extra\s*$/i.test(lines[i])) {
-          hasExtra = true;
-          break;
-        }
-        if (tasksIdx === -1 && /^##\s+Tasks\s*$/i.test(lines[i])) {
-          tasksIdx = i;
-        }
-      }
-      if (!hasExtra && tasksIdx !== -1) {
-        fence.reset();
-        let nextH2Idx = lines.length;
-        for (let i = tasksIdx + 1; i < lines.length; i++) {
-          if (fence.check(lines[i])) continue;
-          if (!fence.isInFence() && /^#{1,2}\s/.test(lines[i])) {
-            nextH2Idx = i;
-            break;
-          }
-        }
-        let insertIdx = nextH2Idx;
-        while (insertIdx > tasksIdx + 1 && lines[insertIdx - 1].trim() === "") {
-          insertIdx--;
-        }
-        lines.splice(insertIdx, 0, "", "### Extra", taskLine);
-        moved = true;
-        return lines.join(eol);
-      }
-    }
     moved = true;
     return appendTaskToDailyContent(bodyWithoutLine, taskLine, normalizedTarget);
   });
@@ -708,7 +656,6 @@ const appendTaskToProjectContent = (content, taskLine) => {
 
   const fence = createFenceTracker();
   let tasksHeadingIdx = -1;
-  let relatedHeadingIdx = -1;
   let lastTaskIdx = -1;
 
   for (let i = fmEndIdx + 1; i < lines.length; i++) {
@@ -716,9 +663,6 @@ const appendTaskToProjectContent = (content, taskLine) => {
     if (fence.isInFence()) continue;
     if (tasksHeadingIdx === -1 && /^##\s+Tasks\s*$/i.test(lines[i])) {
       tasksHeadingIdx = i;
-    }
-    if (relatedHeadingIdx === -1 && /^##\s+Related Notes\s*$/i.test(lines[i])) {
-      relatedHeadingIdx = i;
     }
     if (/^\s*[-*+]\s+\[.\]\s+/.test(lines[i])) {
       lastTaskIdx = i;
@@ -745,11 +689,6 @@ const appendTaskToProjectContent = (content, taskLine) => {
 
   if (lastTaskIdx !== -1) {
     lines.splice(lastTaskIdx + 1, 0, taskLine);
-    return lines.join(eol);
-  }
-
-  if (relatedHeadingIdx !== -1) {
-    lines.splice(relatedHeadingIdx, 0, "## Tasks", "", taskLine, "");
     return lines.join(eol);
   }
 
@@ -1960,15 +1899,12 @@ window.__lifeos = {
               finalTask = `${finalTask} #${selectedSphereSlug}`;
             }
           }
-          const prioMatch = finalTask.match(MANUAL_PRIO_RE);
-          const resolvedPrioRank = prioMatch ? Number(prioMatch[1]) : 0;
-          const targetSection = resolvedPrioRank >= 3 ? "Extra" : "Tasks";
           const taskLine = `- [ ] ${finalTask}`;
           const { dailyFile, createdDaily } = await ensureTodayDailySingleOwner(today);
           await app.vault.process(dailyFile, (content) =>
-            appendTaskToDailyContent(content, taskLine, targetSection)
+            appendTaskToDailyContent(content, taskLine, "Tasks")
           );
-          new Notice(`Added to ${today} → ${targetSection}`, 2500);
+          new Notice(`Added to ${today}`, 2500);
           invalidateRhythmAndRefresh(createdDaily ? 280 : 160);
           return true;
         }
@@ -2127,11 +2063,7 @@ window.__lifeos = {
           'await dv.view("99_Meta/Views/campaign-board");',
           "```",
           "",
-          "## Tasks",
-          "",
-          "## Related Notes",
-          "",
-          "![[98_Bases/Related.base]]"
+          "## Tasks"
         ];
 
         const projectContent = [
@@ -2627,7 +2559,7 @@ if (!window.__lifeosCommandsRegistered) {
     }
   };
 
-  /* Auto-Reading View for 01_Areas/*.md and 02_Projects/*.md (respects Ctrl+Click and manual Ctrl+E) */
+  /* Auto-Reading View for areas, projects & campaigns (respects Ctrl+Click and manual Ctrl+E) */
   if (typeof window.__lifeosAreaAutoPreviewCleanup === "function") {
     try {
       window.__lifeosAreaAutoPreviewCleanup();
@@ -2635,10 +2567,53 @@ if (!window.__lifeosCommandsRegistered) {
   }
 
   const openedAreaPathByLeaf = new WeakMap();
-  const isAutoPreviewPath = (path) =>
-    typeof path === "string" &&
-    (path.startsWith("01_Areas/") || path.startsWith("02_Projects/")) &&
-    path.endsWith(".md");
+  const pendingLeaves = new WeakSet();
+  const AUTO_PREVIEW_CLASSES = ["note-campaign", "note-project", "area-hub"];
+
+  const shouldAutoPreview = (file) => {
+    if (!file || typeof file.path !== "string") return false;
+    const p = file.path;
+    if (!p.endsWith(".md") || p === "00_Home.md") return false;
+    if (p.startsWith("01_Areas/") || p.startsWith("02_Projects/")) return true;
+    const fm = app.metadataCache.getFileCache(file)?.frontmatter;
+    if (!fm) return false;
+    if (String(fm.type || "").trim().toLowerCase() === "project") return true;
+    const rawClasses = fm.cssclasses ?? fm.cssclass;
+    const classList = Array.isArray(rawClasses)
+      ? rawClasses.map((c) => String(c || "").trim().toLowerCase())
+      : typeof rawClasses === "string"
+        ? rawClasses.split(/[\s,]+/).map((c) => c.trim().toLowerCase()).filter(Boolean)
+        : [];
+    return AUTO_PREVIEW_CLASSES.some((cls) => classList.includes(cls));
+  };
+
+  const switchLeafToPreview = async (leaf, targetPath) => {
+    pendingLeaves.add(leaf);
+    try {
+      const vs = leaf.getViewState();
+      if (vs?.type === "markdown" && vs.state?.mode !== "preview") {
+        await leaf.setViewState({
+          ...vs,
+          state: { ...vs.state, mode: "preview" }
+        });
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        if (leaf.view?.file?.path === targetPath) {
+          const afterVs = leaf.getViewState();
+          if (afterVs?.type === "markdown" && afterVs.state?.mode !== "preview") {
+            await leaf.setViewState({
+              ...afterVs,
+              state: { ...afterVs.state, mode: "preview" }
+            });
+          }
+        }
+      }
+      if (leaf.view?.file?.path === targetPath) {
+        openedAreaPathByLeaf.set(leaf, targetPath);
+      }
+    } catch {} finally {
+      pendingLeaves.delete(leaf);
+    }
+  };
 
   const enforceAreaPreviewForFile = (file) => {
     const mdLeaves = app.workspace.getLeavesOfType("markdown");
@@ -2650,19 +2625,14 @@ if (!window.__lifeosCommandsRegistered) {
       }
     }
 
-    if (!file || !isAutoPreviewPath(file.path)) return;
+    if (!shouldAutoPreview(file)) return;
 
     for (const leaf of mdLeaves) {
+      if (leaf.isDeferred) continue;
       if (leaf.view?.file?.path !== file.path) continue;
       if (openedAreaPathByLeaf.get(leaf) === file.path) continue;
-      openedAreaPathByLeaf.set(leaf, file.path);
-      const state = leaf.getViewState();
-      if (state?.type === "markdown" && state.state?.mode !== "preview") {
-        leaf.setViewState({
-          ...state,
-          state: { ...state.state, mode: "preview" }
-        });
-      }
+      if (pendingLeaves.has(leaf)) continue;
+      void switchLeafToPreview(leaf, file.path);
     }
   };
 
@@ -2675,8 +2645,9 @@ if (!window.__lifeosCommandsRegistered) {
 
   app.workspace.onLayoutReady(() => {
     for (const leaf of app.workspace.getLeavesOfType("markdown")) {
+      if (leaf.isDeferred) continue;
       const f = leaf.view?.file;
-      if (f && isAutoPreviewPath(f.path)) {
+      if (f && shouldAutoPreview(f)) {
         enforceAreaPreviewForFile(f);
       }
     }

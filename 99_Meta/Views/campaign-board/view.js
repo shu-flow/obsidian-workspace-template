@@ -630,6 +630,8 @@ if (isLivePreview) {
 }
 
 /* Mode 3: Reading View (full interactive Campaign Board) */
+const previewViewEl = dv.container.closest(".markdown-preview-view");
+
 let lastRawContent = initialRaw;
 let data = initialData;
 let uiState = loadUiState(filePath, data.phases);
@@ -789,6 +791,14 @@ board.appendChild(addPanelEl);
 board.appendChild(importPanelEl);
 board.appendChild(listEl);
 dv.container.appendChild(board);
+if (previewViewEl) {
+  previewViewEl.classList.add("is-cb-ready");
+  if (dv.component && typeof dv.component.register === "function") {
+    dv.component.register(() => {
+      previewViewEl.classList.remove("is-cb-ready");
+    });
+  }
+}
 
 const persistUi = () => {
   writeUiState(filePath, uiState);
@@ -947,7 +957,6 @@ const addCampaignItem = async (rawTitle, rawInst, targetPhaseName) => {
 
     let tasksStart = -1;
     let tasksEnd = lines.length;
-    let relatedIdx = -1;
 
     for (let i = fmEnd + 1; i < lines.length; i++) {
       if (fence.check(lines[i])) continue;
@@ -955,8 +964,6 @@ const addCampaignItem = async (rawTitle, rawInst, targetPhaseName) => {
       if (tasksStart === -1) {
         if (/^##\s+Tasks\s*$/i.test(lines[i])) {
           tasksStart = i;
-        } else if (relatedIdx === -1 && /^##\s+Related Notes\s*$/i.test(lines[i])) {
-          relatedIdx = i;
         }
       } else if (/^#{1,2}\s/.test(lines[i])) {
         tasksEnd = i;
@@ -965,10 +972,6 @@ const addCampaignItem = async (rawTitle, rawInst, targetPhaseName) => {
     }
 
     if (tasksStart === -1) {
-      if (relatedIdx !== -1) {
-        lines.splice(relatedIdx, 0, "## Tasks", "", taskLine, "");
-        return { nextContent: lines.join(eol) };
-      }
       const base = content.replace(/(?:\r?\n)+$/, "");
       return { nextContent: `${base}${eol}${eol}## Tasks${eol}${eol}${taskLine}${eol}` };
     }
@@ -1119,6 +1122,7 @@ const sanitizeImportMarkdown = (rawText) => {
   let itemCount = 0;
   let phaseCount = 0;
   let lastWasTask = false;
+  let seenTasksSection = false;
 
   const ensureBlock = (phaseName) => {
     if (!currentBlock || currentBlock.phase !== phaseName) {
@@ -1133,11 +1137,12 @@ const sanitizeImportMarkdown = (rawText) => {
     if (fence.check(line)) continue;
     if (fence.isInFence()) continue;
 
-    if (/^##\s+Related Notes\s*$/i.test(line)) {
-      break;
-    }
     if (/^##\s+Tasks\s*$/i.test(line)) {
+      seenTasksSection = true;
       continue;
+    }
+    if ((seenTasksSection || phaseCount > 0 || itemCount > 0) && /^#{1,2}\s/.test(line)) {
+      break;
     }
 
     const h3 = line.match(/^###\s+(.+?)\s*$/);
@@ -1212,7 +1217,6 @@ const importCampaignMarkdown = async (rawText) => {
 
     let tasksStart = -1;
     let tasksEnd = lines.length;
-    let relatedIdx = -1;
 
     for (let i = fmEnd + 1; i < lines.length; i++) {
       if (fence.check(lines[i])) continue;
@@ -1220,8 +1224,6 @@ const importCampaignMarkdown = async (rawText) => {
       if (tasksStart === -1) {
         if (/^##\s+Tasks\s*$/i.test(lines[i])) {
           tasksStart = i;
-        } else if (relatedIdx === -1 && /^##\s+Related Notes\s*$/i.test(lines[i])) {
-          relatedIdx = i;
         }
       } else if (/^#{1,2}\s/.test(lines[i])) {
         tasksEnd = i;
@@ -1230,10 +1232,6 @@ const importCampaignMarkdown = async (rawText) => {
     }
 
     if (tasksStart === -1) {
-      if (relatedIdx !== -1) {
-        lines.splice(relatedIdx, 0, "## Tasks", "", ...sanitized.lines, "");
-        return { nextContent: lines.join(eol) };
-      }
       const base = content.replace(/(?:\r?\n)+$/, "");
       return { nextContent: `${base}${eol}${eol}## Tasks${eol}${eol}${sanitized.lines.join(eol)}${eol}` };
     }
@@ -1349,8 +1347,189 @@ const importCampaignMarkdown = async (rawText) => {
   return ok;
 };
 
+const KNOWN_STATUS_SLUGS = ["active", "backlog", "paused", "done", "archived"];
+const PRIO_META_MAP = {
+  critical: { slug: "critical", label: "Critical" },
+  p1: { slug: "critical", label: "Critical" },
+  high: { slug: "high", label: "High" },
+  p2: { slug: "high", label: "High" },
+  medium: { slug: "medium", label: "Medium" },
+  p3: { slug: "medium", label: "Medium" },
+  low: { slug: "low", label: "Low" },
+  p4: { slug: "low", label: "Low" }
+};
+
+const getLocalTodayIso = () => {
+  const fromUtils = window.__lifeos?.utils?.getShiftedIso?.(0);
+  if (typeof fromUtils === "string" && /^\d{4}-\d{2}-\d{2}$/.test(fromUtils)) return fromUtils;
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+const normalizeIsoDate = (raw) => {
+  if (!raw) return "";
+  if (typeof raw === "string") {
+    const m = raw.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+    return m ? m[1] : "";
+  }
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+    return `${raw.getFullYear()}-${String(raw.getMonth() + 1).padStart(2, "0")}-${String(raw.getDate()).padStart(2, "0")}`;
+  }
+  if (typeof raw === "object" && typeof raw.toISODate === "function") {
+    const iso = String(raw.toISODate() || "");
+    const m = iso.match(/^(\d{4}-\d{2}-\d{2})/);
+    return m ? m[1] : "";
+  }
+  const m = String(raw).trim().match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : "";
+};
+
+const computeDueState = (dueIso, statusSlug) => {
+  if (!dueIso) return "";
+  if (statusSlug === "done" || statusSlug === "archived") return "done";
+  const todayIso = getLocalTodayIso();
+  if (dueIso < todayIso) return "overdue";
+  if (dueIso === todayIso) return "today";
+  const dueParts = dueIso.split("-").map(Number);
+  const todayParts = todayIso.split("-").map(Number);
+  const dueDate = new Date(dueParts[0], dueParts[1] - 1, dueParts[2], 12, 0, 0, 0);
+  const todayDate = new Date(todayParts[0], todayParts[1] - 1, todayParts[2], 12, 0, 0, 0);
+  const diffDays = Math.round((dueDate.getTime() - todayDate.getTime()) / 86400000);
+  return diffDays <= 7 ? "soon" : "normal";
+};
+
+const parseAreaLink = (rawArea) => {
+  if (!rawArea) return { target: "", label: "" };
+  if (typeof rawArea === "object" && typeof rawArea.path === "string") {
+    const target = rawArea.path.trim();
+    const label = String(rawArea.display || target.split("/").pop()?.replace(/\.md$/i, "") || target).trim();
+    return { target, label };
+  }
+  const str = String(rawArea).trim();
+  const wm = str.match(/^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/);
+  if (wm) {
+    const target = wm[1].trim();
+    const label = (wm[2] || target.split("/").pop() || target).trim();
+    return { target, label };
+  }
+  return { target: "", label: str };
+};
+
+const readCampaignMeta = () => {
+  const fm = app.metadataCache.getFileCache(tfile)?.frontmatter;
+  const rawArea = fm !== undefined ? fm.area : cur.area;
+  const rawClasses = fm !== undefined ? fm.cssclasses : cur.cssclasses;
+  const rawStatus = fm !== undefined ? fm.status : cur.status;
+  const rawPriority = fm !== undefined ? fm.priority : cur.priority;
+  const rawDue = fm !== undefined ? fm.due : cur.due;
+
+  const schema = window.LIFEOS_SCHEMA || window.__lifeos?.schema || null;
+  const sphereSlug = String(schema?.resolveSphere?.(rawArea, rawClasses) || "").trim().toLowerCase();
+  const sphereEntry = (schema?.spheres || []).find((s) => s.slug === sphereSlug) || null;
+  const parsedArea = parseAreaLink(rawArea);
+  const areaTarget = parsedArea.target || sphereEntry?.target || "";
+  const areaLabel = sphereEntry?.label || parsedArea.label || "";
+
+  const statusLabel = String(rawStatus ?? "").trim();
+  const statusLower = statusLabel.toLowerCase();
+  const statusSlug = KNOWN_STATUS_SLUGS.includes(statusLower) ? statusLower : "";
+
+  const prioRaw = String(rawPriority ?? "").trim();
+  const prioMapped = PRIO_META_MAP[prioRaw.toLowerCase()] || null;
+  const prioSlug = prioMapped ? prioMapped.slug : "";
+  const prioLabel = prioMapped ? prioMapped.label : prioRaw;
+
+  const dueIso = normalizeIsoDate(rawDue);
+  const dueState = computeDueState(dueIso, statusSlug);
+
+  return {
+    sphereSlug,
+    areaTarget,
+    areaLabel,
+    statusSlug,
+    statusLabel,
+    prioSlug,
+    prioLabel,
+    dueIso,
+    dueState
+  };
+};
+
+const getCampaignMetaSignature = (meta) =>
+  `${meta.sphereSlug}|${meta.areaTarget}|${meta.areaLabel}|${meta.statusSlug}|${meta.statusLabel}|${meta.prioSlug}|${meta.prioLabel}|${meta.dueIso}|${meta.dueState}`;
+
+let lastMetaSig = getCampaignMetaSignature(readCampaignMeta());
+
 const renderCockpit = () => {
   cockpitEl.textContent = "";
+
+  const meta = readCampaignMeta();
+  lastMetaSig = getCampaignMetaSignature(meta);
+
+  const metaRow = document.createElement("div");
+  metaRow.className = "cb-meta-row";
+
+  if (meta.areaLabel) {
+    const areaEl = document.createElement(meta.areaTarget ? "a" : "span");
+    areaEl.className = meta.areaTarget ? "internal-link lo-badge cb-meta-area" : "lo-badge cb-meta-area";
+    if (meta.sphereSlug) areaEl.dataset.sphere = meta.sphereSlug;
+    areaEl.textContent = meta.areaLabel;
+    if (meta.areaTarget) {
+      areaEl.setAttribute("data-href", meta.areaTarget);
+      areaEl.setAttribute("href", meta.areaTarget);
+      areaEl.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        app.workspace.openLinkText(meta.areaTarget, filePath, e.ctrlKey || e.metaKey);
+      });
+    }
+    metaRow.appendChild(areaEl);
+  }
+
+  if (meta.statusLabel) {
+    const statusEl = document.createElement("span");
+    statusEl.className = "lo-badge";
+    if (meta.statusSlug) statusEl.dataset.status = meta.statusSlug;
+    statusEl.textContent = meta.statusLabel;
+    metaRow.appendChild(statusEl);
+  }
+
+  if (meta.prioLabel) {
+    const prioEl = document.createElement("span");
+    prioEl.className = "lo-badge";
+    if (meta.prioSlug) prioEl.dataset.prio = meta.prioSlug;
+    prioEl.textContent = meta.prioLabel;
+    metaRow.appendChild(prioEl);
+  }
+
+  if (meta.dueIso) {
+    const dueEl = document.createElement("span");
+    dueEl.className = "lo-badge";
+    if (meta.dueState) dueEl.dataset.due = meta.dueState;
+    dueEl.textContent = meta.dueIso;
+    metaRow.appendChild(dueEl);
+  }
+
+  const editBtn = document.createElement("button");
+  editBtn.type = "button";
+  editBtn.className = "cb-meta-edit-btn";
+  editBtn.textContent = "Edit";
+  editBtn.setAttribute("aria-label", "Edit properties");
+  editBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const leaf = findLeafForContainer(dv.container);
+    if (!leaf) return;
+    const st = leaf.getViewState();
+    if (st?.type === "markdown") {
+      leaf.setViewState({
+        ...st,
+        state: { ...st.state, mode: "source" }
+      });
+    }
+  });
+  metaRow.appendChild(editBtn);
+  cockpitEl.appendChild(metaRow);
 
   const topRow = document.createElement("div");
   topRow.className = "cb-cockpit-top";
@@ -1967,6 +2146,20 @@ const onVaultModify = (changedFile) => {
   }, 180);
 };
 
+const onMetadataChanged = (changedFile) => {
+  if (!changedFile || changedFile.path !== filePath) return;
+  if (!dv.container.isConnected) return;
+  const nextSig = getCampaignMetaSignature(readCampaignMeta());
+  if (nextSig === lastMetaSig) return;
+  lastMetaSig = nextSig;
+  if (editingGoal) {
+    pendingExternalRefresh = true;
+    return;
+  }
+  renderCockpit();
+};
+
 if (dv.component && typeof dv.component.registerEvent === "function") {
   dv.component.registerEvent(app.vault.on("modify", onVaultModify));
+  dv.component.registerEvent(app.metadataCache.on("changed", onMetadataChanged));
 }

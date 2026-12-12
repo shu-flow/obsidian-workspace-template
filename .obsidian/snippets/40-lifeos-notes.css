@@ -205,6 +205,7 @@ body.theme-dark .markdown-preview-view.note-project:not(.home-bento) .metadata-c
 
 body.theme-dark .markdown-preview-view.note-project:not(.home-bento) .metadata-property:is(
   [data-property-key="type"],
+  [data-property-key="title"],
   [data-property-key="cssclasses"],
   [data-property-key="created"],
   [data-property-key="cover"],
@@ -1591,7 +1592,7 @@ body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .Hyper
   justify-content: center;
 }
 
-/* Quiet H3 subsection heading (e.g. ### Extra under ## Tasks) */
+/* Quiet H3 subsection heading (e.g. under ## Notes) */
 body.theme-dark .markdown-preview-view.note-daily:not(.home-bento) h3 {
   font-size: 12.5px;
   font-weight: 560;
@@ -1693,7 +1694,9 @@ body.theme-dark .markdown-source-view.mod-cm6.note-daily:not(.home-bento) .Hyper
 /* #region 11: Campaign Mode (.note-campaign, 0 !important, 0 backdrop-filter) */
 
 /* 11.1 Flat opaque execution sheet (outer canvas & header inherit native --lifeos-veil-bg) */
-body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento) {
+body.theme-dark .markdown-preview-view.note-campaign.is-readable-line-width:not(.home-bento) > .markdown-preview-sizer {
+  position: relative;
+  flex: 0 0 auto;
   container-type: inline-size;
   container-name: campaign-note;
 }
@@ -1715,39 +1718,27 @@ body.theme-dark .markdown-preview-view.note-campaign :is(.el-pre:has(.cb-board),
   overflow: visible;
 }
 
-/* 11.2 Reading View double-render suppression (fail-safe via :has(.cb-board)) */
-body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento):has(.cb-board) > .markdown-preview-sizer > .mod-header ~ .el-p:not(.el-h2 ~ .el-p):has(+ div .cb-board) {
+/* 11.2 Reading View double-render suppression & Properties hiding (fail-safe via :has(.cb-board) / .is-cb-ready) */
+body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento):is(:has(.cb-board), .is-cb-ready) {
+  --metadata-display-reading: none;
+}
+
+body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento):is(:has(.cb-board), .is-cb-ready) .metadata-container {
   display: none;
 }
 
-body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento):has(.cb-board) > .markdown-preview-sizer > .el-h2:has(> h2[data-heading="Tasks" i]),
-body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento):has(.cb-board) > .markdown-preview-sizer > .el-h2:has(> h2[data-heading="Tasks" i]) ~ :not(.mod-footer) {
+body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento):is(:has(.cb-board), .is-cb-ready) > .markdown-preview-sizer > .mod-header ~ .el-p:not(.el-h2 ~ .el-p):has(+ div .cb-board) {
   display: none;
 }
 
-body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento):has(.cb-board) > .markdown-preview-sizer > .el-h2:has(> h2[data-heading="Tasks" i]) ~ :is(.el-h1, .el-h2),
-body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento):has(.cb-board) > .markdown-preview-sizer > .el-h2:has(> h2[data-heading="Tasks" i]) ~ :is(.el-h1, .el-h2) ~ :not(.mod-footer) {
+body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento):is(:has(.cb-board), .is-cb-ready) > .markdown-preview-sizer > .el-h2:has(> h2[data-heading="Tasks" i]),
+body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento):is(:has(.cb-board), .is-cb-ready) > .markdown-preview-sizer > .el-h2:has(> h2[data-heading="Tasks" i]) ~ :not(.mod-footer) {
+  display: none;
+}
+
+body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento):is(:has(.cb-board), .is-cb-ready) > .markdown-preview-sizer > .el-h2:has(> h2[data-heading="Tasks" i]) ~ :is(.el-h1, .el-h2),
+body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento):is(:has(.cb-board), .is-cb-ready) > .markdown-preview-sizer > .el-h2:has(> h2[data-heading="Tasks" i]) ~ :is(.el-h1, .el-h2) ~ :not(.mod-footer) {
   display: revert-layer;
-}
-
-body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento) .el-h2:has(> h2[data-heading="Related Notes" i]) > h2 {
-  margin-top: 20px;
-  margin-bottom: 8px;
-  font-size: 13.5px;
-}
-
-body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento) .bases-embed:has(.bases-view[data-view-type="table"]) {
-  margin-block: 6px 10px;
-}
-
-body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento) .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) > .bases-table-container {
-  min-height: 36px;
-}
-
-body.theme-dark .markdown-preview-view.note-campaign:not(.home-bento) .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)) > .bases-table-container::after {
-  min-height: 36px;
-  padding: 8px 10px;
-  font-size: 12.5px;
 }
 
 /* 11.3 Live Preview compact status stub */
@@ -1831,6 +1822,56 @@ body.theme-dark .note-campaign .cb-cockpit {
   border-radius: 12px;
   background-color: var(--lifeos-bg-elev);
   border: 1px solid var(--lifeos-border-subtle);
+}
+
+body.theme-dark .note-campaign .cb-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+body.theme-dark .note-campaign a.cb-meta-area {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+body.theme-dark .note-campaign a.cb-meta-area:hover {
+  background-color: color-mix(in oklch, var(--lo-badge-accent) 24%, transparent);
+  border-color: color-mix(in oklch, var(--lo-badge-accent) 52%, transparent);
+  text-decoration: none;
+}
+
+body.theme-dark .note-campaign button.cb-meta-edit-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background-color: var(--lifeos-bg-base);
+  background-image: none;
+  border: 1px solid var(--lifeos-border-subtle);
+  box-shadow: none;
+  color: var(--text-muted);
+  font-family: var(--font-interface);
+  font-size: 11.5px;
+  font-weight: 520;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--ease-ui),
+    border-color 140ms var(--ease-ui),
+    color 140ms var(--ease-ui);
+}
+
+body.theme-dark .note-campaign button.cb-meta-edit-btn:hover {
+  background-color: color-mix(in oklch, var(--note-accent) 14%, var(--lifeos-bg-base));
+  border-color: color-mix(in oklch, var(--note-accent) 36%, transparent);
+  color: var(--text-normal);
 }
 
 body.theme-dark .note-campaign .cb-cockpit-top {
@@ -2820,7 +2861,6 @@ body.theme-dark .popover.hover-popover:has(.markdown-preview-view.note-campaign)
   .mod-header,
   .metadata-container,
   .el-h2,
-  .bases-embed,
   .mod-footer
 ),
 body.theme-dark .popover.hover-popover .markdown-preview-view.note-campaign :is(
@@ -2830,11 +2870,6 @@ body.theme-dark .popover.hover-popover .markdown-preview-view.note-campaign :is(
   .cb-row-actions,
   .cb-note-editor
 ) {
-  display: none;
-}
-
-body.theme-dark .popover.hover-popover .markdown-preview-view.note-campaign:not(.home-bento):has(.cb-board) > .markdown-preview-sizer > .el-h2:has(> h2[data-heading="Tasks" i]) ~ :is(.el-h1, .el-h2),
-body.theme-dark .popover.hover-popover .markdown-preview-view.note-campaign:not(.home-bento):has(.cb-board) > .markdown-preview-sizer > .el-h2:has(> h2[data-heading="Tasks" i]) ~ :is(.el-h1, .el-h2) ~ :not(.mod-footer) {
   display: none;
 }
 
@@ -2851,6 +2886,8 @@ body.theme-dark .popover.hover-popover .markdown-preview-view.note-campaign .cb-
   body.theme-dark .note-campaign :is(
     .cb-progress-fill,
     .cb-row,
+    a.cb-meta-area,
+    button.cb-meta-edit-btn,
     button.cb-stub-btn,
     button.cb-goal-btn,
     button.cb-phase-mini,

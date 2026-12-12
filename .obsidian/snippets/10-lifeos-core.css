@@ -11,7 +11,7 @@ body.theme-dark {
   --tn-bg-elevated: #24283b;
   --tn-glass-sidebar: color-mix(in oklch, var(--tn-bg-deep) 46%, transparent);
   --tn-glass-overlay: #1a1b26;
-  --tn-blur-panel: blur(20px) saturate(165%);
+  --tn-blur-panel: blur(10px) saturate(140%);
 
   /* Neutral base scale */
   --color-base-00: #16161e;
@@ -113,6 +113,13 @@ body.theme-dark {
   --sphere-hobby-border: color-mix(in oklch, var(--sphere-hobby) 34%, transparent);
   --sphere-life-bg: color-mix(in oklch, var(--sphere-life) 12%, transparent);
   --sphere-life-border: color-mix(in oklch, var(--sphere-life) 34%, transparent);
+
+  /* Sphere luminous highlights (78% sphere + white in oklch) */
+  --sphere-tech-hi: color-mix(in oklch, var(--sphere-tech) 78%, white);
+  --sphere-career-hi: color-mix(in oklch, var(--sphere-career) 78%, white);
+  --sphere-health-hi: color-mix(in oklch, var(--sphere-health) 78%, white);
+  --sphere-hobby-hi: color-mix(in oklch, var(--sphere-hobby) 78%, white);
+  --sphere-life-hi: color-mix(in oklch, var(--sphere-life) 78%, white);
 
   /* Contextual note accent package (default: Tech) */
   --note-accent: var(--sphere-tech);
@@ -1286,11 +1293,11 @@ body.theme-dark {
   --lo-ico-due-clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='4.2' stroke='%23000' stroke-width='1.3' fill='none'/%3E%3Cpath d='M6 3.7V6l1.7 1.1' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
 }
 
-body.theme-dark [data-sphere="tech"] { --sphere-color: var(--sphere-tech); }
-body.theme-dark [data-sphere="career"] { --sphere-color: var(--sphere-career); }
-body.theme-dark [data-sphere="health"] { --sphere-color: var(--sphere-health); }
-body.theme-dark [data-sphere="hobby"] { --sphere-color: var(--sphere-hobby); }
-body.theme-dark [data-sphere="life"] { --sphere-color: var(--sphere-life); }
+body.theme-dark [data-sphere="tech"] { --sphere-color: var(--sphere-tech); --sphere-color-hi: var(--sphere-tech-hi); }
+body.theme-dark [data-sphere="career"] { --sphere-color: var(--sphere-career); --sphere-color-hi: var(--sphere-career-hi); }
+body.theme-dark [data-sphere="health"] { --sphere-color: var(--sphere-health); --sphere-color-hi: var(--sphere-health-hi); }
+body.theme-dark [data-sphere="hobby"] { --sphere-color: var(--sphere-hobby); --sphere-color-hi: var(--sphere-hobby-hi); }
+body.theme-dark [data-sphere="life"] { --sphere-color: var(--sphere-life); --sphere-color-hi: var(--sphere-life-hi); }
 
 /* Reusable .lo-badge component */
 .lo-badge {

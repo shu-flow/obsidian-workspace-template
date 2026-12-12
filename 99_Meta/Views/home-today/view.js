@@ -330,7 +330,7 @@ const completeTask = async (item) => {
   if (!changed) {
     throw new Error("Task line not found in file.");
   }
-  if (item.kind === "project") {
+  if (item.kind === "project" || item.kind === "daily") {
     await window.__lifeos.ops.syncProjectTaskCount(tfile);
   }
   window.__lifeosRhythmCache = null;
@@ -358,7 +358,7 @@ const cancelTask = async (item) => {
   if (!changed) {
     throw new Error("Task line not found in file.");
   }
-  if (item.kind === "project") {
+  if (item.kind === "project" || item.kind === "daily") {
     await window.__lifeos.ops.syncProjectTaskCount(tfile);
   }
   window.__lifeosRhythmCache = null;
@@ -449,6 +449,8 @@ const moveTaskToDate = async (item, targetIso) => {
     await app.vault.process(targetFile, (content) =>
       ops.appendTaskToDailyContent(content, `- [ ] ${movedTaskBody || item.cleanText}`, sourceSection)
     );
+    await ops.syncProjectTaskCount(sourceFile);
+    await ops.syncProjectTaskCount(targetFile);
   } catch (err) {
     try {
       await app.vault.process(sourceFile, (content) => {
@@ -501,13 +503,19 @@ if (!isHoverPopover && (!window.__lifeosRhythm || !window.__lifeosRhythm.isReady
 const allMdFiles = app.vault.getMarkdownFiles();
 let dailyCount = 0;
 let projectCount = 0;
+let resourceCount = 0;
 let maxMtime = 0;
 let mtimeHash = 17;
 const HASH_MOD = 2147483647;
 for (const f of allMdFiles) {
-  if (f.path.startsWith("04_Daily/") || f.path.startsWith("02_Projects/")) {
+  if (
+    f.path.startsWith("04_Daily/") ||
+    f.path.startsWith("02_Projects/") ||
+    f.path.startsWith("03_Resources/")
+  ) {
     if (f.path.startsWith("04_Daily/")) dailyCount++;
-    else projectCount++;
+    else if (f.path.startsWith("02_Projects/")) projectCount++;
+    else resourceCount++;
     const mt = Math.floor(f.stat?.mtime || 0);
     if (mt > maxMtime) maxMtime = mt;
     mtimeHash = (mtimeHash * 31 + (mt % HASH_MOD)) % HASH_MOD;
@@ -533,7 +541,7 @@ const progProjXpSig = [
   Number(progProjMult.medium) || 0,
   Number(progProjMult.low) || 0
 ].join(",");
-const cacheFingerprint = `v5|${progCurveId}|${RESONANCE_CAP}|${progWeightsSig}|${progProjXpSig}|${todayKey}|${dailyCount}|${projectCount}|${maxMtime}|${mtimeHash}`;
+const cacheFingerprint = `v5|${progCurveId}|${RESONANCE_CAP}|${progWeightsSig}|${progProjXpSig}|${todayKey}|${dailyCount}|${projectCount}|${resourceCount}|${maxMtime}|${mtimeHash}`;
 
 const todayPage = dv.page(`04_Daily/${todayKey}`);
 const allProjectPages = dv
@@ -586,7 +594,7 @@ if (todayPage && todayPage.file?.tasks) {
       todayTasks.push({
         kind: "daily",
         filePath: todayPage.file.path,
-        section: /^extra$/i.test(String(t.section?.subpath || "")) ? "Extra" : "Tasks",
+        section: "Tasks",
         sphere: resolveDailyTaskSphere(raw, projectSphereLookup),
         line: t.line,
         rawText: raw,
@@ -665,7 +673,7 @@ for (const dp of dailyPages) {
     carryoverTasks.push({
       kind: "daily",
       filePath: dp.file.path,
-      section: /^extra$/i.test(String(t.section?.subpath || "")) ? "Extra" : "Tasks",
+      section: "Tasks",
       sphere: resolveDailyTaskSphere(raw, projectSphereLookup),
       line: t.line,
       rawText: raw,
@@ -795,12 +803,13 @@ const computeAnalytics = () => {
 
 const deriveMetrics = (pts28, sphereStats) => {
   const todayPts = roundPts(pts28[27] || 0);
+  const ptsText = `${formatPts(todayPts)} pts`;
   const moodInfo =
     todayPts + 1e-9 < MOOD_FLOW_MIN
-      ? { mood: "rest", text: `Void · ${formatPts(todayPts)} pts` }
+      ? { mood: "rest", label: "Void", ptsText, text: `Void · ${ptsText}` }
       : todayPts + 1e-9 < MOOD_PEAK_MIN
-        ? { mood: "flow", text: `In Flow · ${formatPts(todayPts)} pts` }
-        : { mood: "peak", text: `Peak · ${formatPts(todayPts)} pts` };
+        ? { mood: "flow", label: "In Flow", ptsText, text: `In Flow · ${ptsText}` }
+        : { mood: "peak", label: "Peak", ptsText, text: `Peak · ${ptsText}` };
 
   const sum28 = pts28.reduce((acc, val) => acc + (Number(val) || 0), 0);
   let impulse = 0;
@@ -1053,105 +1062,6 @@ const openPriorityPopover = (anchorBtn, item, { isCarryover = false } = {}) => {
   });
   popoverEl.appendChild(clearBtn);
 
-  if (String(item.filePath || "").startsWith("04_Daily/")) {
-    const secDivider = document.createElement("div");
-    secDivider.className = "lifeos-prio-divider";
-    secDivider.setAttribute("role", "separator");
-    popoverEl.appendChild(secDivider);
-
-    const secRow = document.createElement("div");
-    secRow.className = "lifeos-prio-section-row";
-    secRow.setAttribute("role", "group");
-    secRow.setAttribute("aria-label", "Daily note section");
-
-    let currentSection = item.section === "Extra" ? "Extra" : "Tasks";
-    const secButtons = new Map();
-
-    const syncSecButtons = (activeSec) => {
-      currentSection = activeSec;
-      for (const [secName, btn] of secButtons.entries()) {
-        const isAct = secName === activeSec;
-        btn.classList.toggle("is-active", isAct);
-        btn.setAttribute("aria-pressed", isAct ? "true" : "false");
-      }
-    };
-
-    const handleSectionSwitch = async (targetSec) => {
-      if (!window.__lifeos?.ops?.moveTaskBetweenDailySections) {
-        new Notice("LifeOS is initializing, try again in a second.");
-        return;
-      }
-      if (item.__saving) return;
-      if (targetSec === currentSection) {
-        closePopover();
-        return;
-      }
-      closePopover();
-      anchorBtn.disabled = true;
-      item.__saving = true;
-      try {
-        const tfile = app.vault.getAbstractFileByPath(item.filePath);
-        if (!tfile || "children" in tfile) {
-          throw new Error(`File not found: ${item.filePath}`);
-        }
-        const moved = await window.__lifeos.ops.moveTaskBetweenDailySections(
-          tfile,
-          item.line,
-          targetSec,
-          item.cleanText
-        );
-        if (!moved) {
-          throw new Error("Task line not found in daily note.");
-        }
-        item.section = targetSec;
-        window.__lifeosRhythmCache = null;
-        window.__lifeosRhythm?.invalidate?.();
-        refreshDataviewSoft(150);
-        new Notice(`Moved to ${targetSec}`, 1800);
-      } catch (err) {
-        if (anchorBtn.isConnected) anchorBtn.disabled = false;
-        console.error("LifeOS moveTaskBetweenDailySections error:", err);
-        new Notice(`Failed to move task: ${err?.message || err}`, 3500);
-      } finally {
-        item.__saving = false;
-      }
-    };
-
-    for (const secName of ["Tasks", "Extra"]) {
-      const secBtn = document.createElement("button");
-      secBtn.type = "button";
-      secBtn.className = "lifeos-prio-section-btn";
-      secBtn.textContent = secName;
-      secBtn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        handleSectionSwitch(secName);
-      });
-      secButtons.set(secName, secBtn);
-      secRow.appendChild(secBtn);
-    }
-
-    syncSecButtons(currentSection);
-    popoverEl.appendChild(secRow);
-
-    const detectSection = window.__lifeos?.utils?.detectDailyTaskSection;
-    const tfile = app.vault.getAbstractFileByPath(item.filePath);
-    if (tfile && !("children" in tfile) && typeof detectSection === "function") {
-      app.vault
-        .cachedRead(tfile)
-        .then((content) => {
-          if (closed) return;
-          const idx = findTaskLineIndex(content.split(/\r?\n/), item.line, item.cleanText, " ");
-          if (idx !== -1) {
-            const detected = detectSection(content, idx);
-            item.section = detected;
-            syncSecButtons(detected);
-          }
-        })
-        .catch(() => {});
-    }
-  }
-
   document.body.appendChild(popoverEl);
   const rect = anchorBtn.getBoundingClientRect();
   const popW = popoverEl.offsetWidth || 176;
@@ -1276,13 +1186,13 @@ const renderTaskList = (parentEl, items, { isCarryover = false } = {}) => {
         renderRhythmModule();
         cb.checked = false;
         cb.disabled = false;
+        if (prioBtn) prioBtn.disabled = false;
         row.classList.remove("is-completing");
         if (!row.isConnected) renderTasksPane();
         console.error("LifeOS completeTask error:", err);
         new Notice(`Failed to complete task: ${err?.message || err}`, 3500);
       } finally {
         item.__saving = false;
-        if (prioBtn) prioBtn.disabled = false;
       }
     });
 
@@ -1551,6 +1461,7 @@ const renderTaskList = (parentEl, items, { isCarryover = false } = {}) => {
 };
 
 const renderTasksPane = () => {
+  const prevScroll = tasksPaneEl.scrollTop;
   tasksPaneEl.textContent = "";
 
   if (todayTasks.length > 0) {
@@ -1582,22 +1493,59 @@ const renderTasksPane = () => {
     summary.createSpan({ cls: "bento-carryover-count", text: String(carryoverTasks.length) });
     renderTaskList(details, carryoverTasks, { isCarryover: true });
   }
+
+  tasksPaneEl.scrollTop = prevScroll;
 };
 
-const computeStackedSegments = (buckets, totalCount, totalH, baseLineY) => {
-  const segs = [];
-  if (totalCount <= 0 || totalH <= 0) return segs;
-  let cum = 0;
-  let prevY = baseLineY;
+const computeStackedSegments = (buckets, totalCount, totalH, baseLineY, gapPx = 0) => {
+  const entries = [];
+  if (totalCount <= 0 || totalH <= 0) return entries;
   for (const slug of DAY_SPHERE_KEYS) {
     const cnt = Number(buckets?.[slug]) || 0;
-    if (cnt <= 0) continue;
-    cum += cnt;
+    if (cnt > 0) entries.push({ slug, cnt });
+  }
+  if (entries.length === 0) return [];
+
+  if (gapPx > 0 && entries.length > 1) {
+    const totalGap = (entries.length - 1) * gapPx;
+    const availH = totalH - totalGap;
+    if (availH >= entries.length * 2) {
+      const gapped = [];
+      let cum = 0;
+      let prevEdge = 0;
+      let cursorBottom = baseLineY;
+      let allSafe = true;
+      for (let idx = 0; idx < entries.length; idx++) {
+        cum += entries[idx].cnt;
+        const nextEdge = idx === entries.length - 1
+          ? availH
+          : Math.round((cum / totalCount) * availH * 2) / 2;
+        const segH = nextEdge - prevEdge;
+        if (segH < 2) {
+          allSafe = false;
+          break;
+        }
+        const yTop = cursorBottom - segH;
+        gapped.push({ slug: entries[idx].slug, y: yTop, h: segH });
+        cursorBottom = yTop - gapPx;
+        prevEdge = nextEdge;
+      }
+      if (allSafe && gapped.length === entries.length) {
+        return gapped;
+      }
+    }
+  }
+
+  const segs = [];
+  let cum = 0;
+  let prevY = baseLineY;
+  for (const entry of entries) {
+    cum += entry.cnt;
     const yBottom = prevY;
     const yTop = baseLineY - Math.round((cum / totalCount) * totalH);
     const segH = yBottom - yTop;
     if (segH > 0) {
-      segs.push({ slug, y: yTop, h: segH });
+      segs.push({ slug: entry.slug, y: yTop, h: segH });
       prevY = yTop;
     }
   }
@@ -1636,22 +1584,16 @@ const formatDayTooltip = (dateIso, dayPts, allCount, daySpherePts, allBuckets) =
 
 renderRhythmModule = () => {
   rhythmEl.textContent = "";
+  delete rhythmEl.dataset.hoverSphere;
   const metrics = deriveMetrics(livePts28, liveSphereStats);
   const svgNs = "http://www.w3.org/2000/svg";
 
-  const headEl = rhythmEl.createDiv({ cls: "bento-rhythm-head" });
-  const moodPill = headEl.createDiv({
-    cls: "bento-mood-pill",
-    attr: {
-      "data-mood": metrics.moodInfo.mood,
-      "aria-label": "Today's XP: <1 Void · 1–2.99 In Flow · 3+ Peak",
-      "data-tooltip-position": "top"
-    }
-  });
-  moodPill.createSpan({ cls: "bento-mood-dot" });
-  moodPill.createSpan({ cls: "bento-mood-text", text: metrics.moodInfo.text });
+  const ribbonWrap = rhythmEl.createDiv({ cls: "bento-ribbon-wrap" });
 
-  const metricsGroup = headEl.createDiv({ cls: "bento-metrics-group" });
+  const headEl = ribbonWrap.createDiv({ cls: "bento-rhythm-head" });
+  const summaryEl = headEl.createDiv({ cls: "bento-rhythm-summary" });
+
+  const metricsGroup = summaryEl.createDiv({ cls: "bento-metrics-group" });
   const tempoItem = metricsGroup.createDiv({
     cls: "bento-metric-item",
     attr: {
@@ -1660,7 +1602,26 @@ renderRhythmModule = () => {
     }
   });
   tempoItem.createSpan({ cls: "bento-metric-label", text: "Rhythm" });
-  tempoItem.createSpan({ cls: "bento-metric-val", text: `${metrics.impulse}/100` });
+  const metricVal = tempoItem.createSpan({ cls: "bento-metric-val" });
+  metricVal.createSpan({ cls: "bento-metric-score", text: String(metrics.impulse) });
+  metricVal.createSpan({ cls: "bento-metric-max", text: "/100" });
+
+  summaryEl.createSpan({
+    cls: "bento-rhythm-sep",
+    attr: { "aria-hidden": "true" }
+  });
+
+  const moodPill = summaryEl.createDiv({
+    cls: "bento-mood-pill",
+    attr: {
+      "data-mood": metrics.moodInfo.mood,
+      "aria-label": "Today's XP: <1 Void · 1–2.99 In Flow · 3+ Peak",
+      "data-tooltip-position": "top"
+    }
+  });
+  moodPill.createSpan({ cls: "bento-mood-dot" });
+  moodPill.createSpan({ cls: "bento-mood-label", text: metrics.moodInfo.label });
+  moodPill.createSpan({ cls: "bento-mood-pts", text: `· ${metrics.moodInfo.ptsText}` });
 
   const winSwitch = headEl.createDiv({
     cls: "bento-win-switch",
@@ -1671,12 +1632,24 @@ renderRhythmModule = () => {
     const winBtn = winSwitch.createEl("button", {
       cls: isActive ? "bento-win-btn is-active" : "bento-win-btn",
       text: `${winDays}d`,
-      attr: { type: "button", "aria-pressed": isActive ? "true" : "false" }
+      attr: {
+        type: "button",
+        "data-win": String(winDays),
+        "aria-pressed": isActive ? "true" : "false"
+      }
     });
     winBtn.addEventListener("click", () => {
       if (rhythmWindow === winDays) return;
+      const shouldRestoreFocus = Boolean(
+        document.activeElement instanceof HTMLElement &&
+        document.activeElement.closest(".bento-win-switch") === winSwitch
+      );
       rhythmWindow = writeRhythmWindow(winDays);
       renderRhythmModule();
+      if (shouldRestoreFocus) {
+        const nextBtn = rhythmEl.querySelector(`.bento-win-btn[data-win="${winDays}"]`);
+        if (nextBtn instanceof HTMLElement) nextBtn.focus();
+      }
     });
   }
 
@@ -1705,7 +1678,6 @@ renderRhythmModule = () => {
   const slotGradId = `bento-ribbon-slot-grad-${ribbonGradUid}`;
   const todayGradId = `bento-ribbon-today-grad-${ribbonGradUid}`;
 
-  const ribbonWrap = rhythmEl.createDiv({ cls: "bento-ribbon-wrap" });
   const ribbonStage = ribbonWrap.createDiv({ cls: "bento-ribbon-stage" });
   const ribbonSvg = document.createElementNS(svgNs, "svg");
   ribbonSvg.setAttribute("class", "bento-ribbon-svg");
@@ -1756,20 +1728,39 @@ renderRhythmModule = () => {
     };
     defs.appendChild(
       makeGrad(slotGradId, [
-        { offset: "0%", color: "var(--text-faint)", opacity: "0.05" },
-        { offset: "100%", color: "var(--text-faint)", opacity: "0.015" }
+        { offset: "0%", color: "var(--text-faint)", opacity: "0.032" },
+        { offset: "100%", color: "var(--text-faint)", opacity: "0.008" }
       ])
     );
     defs.appendChild(
       makeGrad(todayGradId, [
-        { offset: "0%", color: "var(--sphere-tech)", opacity: "0.09" },
-        { offset: "100%", color: "var(--sphere-tech)", opacity: "0.025" }
+        { offset: "0%", color: "var(--sphere-tech)", opacity: "0.08" },
+        { offset: "100%", color: "var(--sphere-tech)", opacity: "0.015" }
       ])
     );
+    for (const slug of DAY_SPHERE_KEYS) {
+      const segGradId = `bento-seg-grad-${ribbonGradUid}-${slug}`;
+      if (slug === "other") {
+        defs.appendChild(
+          makeGrad(segGradId, [
+            { offset: "0%", color: "var(--lifeos-quote)", opacity: "0.76" },
+            { offset: "100%", color: "var(--lifeos-quote)", opacity: "0.40" }
+          ])
+        );
+      } else {
+        defs.appendChild(
+          makeGrad(segGradId, [
+            { offset: "0%", color: `var(--sphere-${slug}-hi)`, opacity: "0.94" },
+            { offset: "100%", color: `var(--sphere-${slug})`, opacity: "0.58" }
+          ])
+        );
+      }
+    }
     ribbonSvg.appendChild(defs);
 
     const targetLabelText = formatPts(DAILY_TARGET_PTS);
     const axisW = targetLabelText.length <= 2 ? 16 : targetLabelText.length === 3 ? 22 : 27;
+    ribbonWrap.style.setProperty("--ribbon-axis-w", `${axisW}px`);
     const padRight = 0.5;
     const plotX = axisW;
     const plotW = Math.max(80, W - plotX - padRight);
@@ -1831,7 +1822,7 @@ renderRhythmModule = () => {
       if (dayPts >= 0.25) {
         const totalH = Math.max(6, Math.round((dayPts / maxPts) * maxBarH));
         y = baseLineY - totalH;
-        const clipRx = Math.min(3.5, barW / 2, totalH / 2);
+        const clipRx = Math.min(nBars === 28 ? 2.5 : 4, barW / 2, totalH / 2);
         const clipId = `bento-bar-clip-${ribbonGradUid}-${i}`;
         const clipPath = document.createElementNS(svgNs, "clipPath");
         clipPath.setAttribute("id", clipId);
@@ -1846,7 +1837,7 @@ renderRhythmModule = () => {
 
         const stackGroup = document.createElementNS(svgNs, "g");
         stackGroup.setAttribute("clip-path", `url(#${clipId})`);
-        const segs = computeStackedSegments(sliceSpherePts[i], dayPts, totalH, baseLineY);
+        const segs = computeStackedSegments(sliceSpherePts[i], dayPts, totalH, baseLineY, 1.5);
         for (const seg of segs) {
           const segEl = document.createElementNS(svgNs, "rect");
           segEl.setAttribute("class", "bento-ribbon-seg");
@@ -1857,7 +1848,21 @@ renderRhythmModule = () => {
           segEl.setAttribute("y", String(seg.y));
           segEl.setAttribute("width", barW.toFixed(2));
           segEl.setAttribute("height", String(seg.h));
+          segEl.setAttribute("fill", `url(#bento-seg-grad-${ribbonGradUid}-${seg.slug})`);
           stackGroup.appendChild(segEl);
+
+          if (seg.h >= 3) {
+            const specEl = document.createElementNS(svgNs, "rect");
+            specEl.setAttribute("class", "bento-ribbon-spec");
+            if (seg.slug !== "other") {
+              specEl.setAttribute("data-sphere", seg.slug);
+            }
+            specEl.setAttribute("x", x.toFixed(2));
+            specEl.setAttribute("y", String(seg.y));
+            specEl.setAttribute("width", barW.toFixed(2));
+            specEl.setAttribute("height", "1");
+            stackGroup.appendChild(specEl);
+          }
         }
         colGroup.appendChild(stackGroup);
       } else if (allCount > 0) {
@@ -1894,6 +1899,7 @@ renderRhythmModule = () => {
           segEl.setAttribute("y", String(seg.y));
           segEl.setAttribute("width", barW.toFixed(2));
           segEl.setAttribute("height", String(seg.h));
+          segEl.setAttribute("fill", `url(#bento-seg-grad-${ribbonGradUid}-${seg.slug})`);
           stackGroup.appendChild(segEl);
         }
         colGroup.appendChild(stackGroup);
@@ -1908,17 +1914,43 @@ renderRhythmModule = () => {
         colGroup.appendChild(bar);
       }
 
+      if (isToday) {
+        const tick = document.createElementNS(svgNs, "rect");
+        tick.setAttribute("class", "bento-ribbon-today-tick");
+        tick.setAttribute("x", x.toFixed(2));
+        tick.setAttribute("y", String(baseLineY - 0.5));
+        tick.setAttribute("width", barW.toFixed(2));
+        tick.setAttribute("height", "2");
+        tick.setAttribute("rx", "1");
+        colGroup.appendChild(tick);
+      }
+
       const tipLabel = formatDayTooltip(dateIso, dayPts, allCount, sliceSpherePts[i], sliceAllSpheres[i]);
       const tipTop = Math.round(y - 6);
       const tipCenterX = x + barW / 2;
       colGroup.addEventListener("mouseenter", () => {
         ribbonTooltip.textContent = tipLabel;
+        ribbonTooltip.classList.remove("is-below");
+        ribbonTooltip.style.left = "0px";
+        ribbonTooltip.style.top = "0px";
         ribbonTooltip.hidden = false;
         const stageW = ribbonStage.clientWidth || W;
-        const halfW = (ribbonTooltip.offsetWidth || 120) / 2;
-        const clampedX = Math.max(halfW + 2, Math.min(stageW - halfW - 2, tipCenterX));
+        const stageH = ribbonStage.clientHeight || H;
+        const tipW = ribbonTooltip.offsetWidth || 120;
+        const tipH = ribbonTooltip.offsetHeight || 24;
+        const halfW = tipW / 2;
+        const clampedX =
+          tipW >= stageW - 4
+            ? stageW / 2
+            : Math.max(halfW + 2, Math.min(stageW - halfW - 2, tipCenterX));
         ribbonTooltip.style.left = `${Math.round(clampedX)}px`;
-        ribbonTooltip.style.top = `${tipTop}px`;
+        if (tipTop < tipH + 4) {
+          ribbonTooltip.classList.add("is-below");
+          const belowTop = Math.min(Math.max(4, Math.round(y + 6)), Math.max(4, stageH - tipH - 2));
+          ribbonTooltip.style.top = `${belowTop}px`;
+        } else {
+          ribbonTooltip.style.top = `${tipTop}px`;
+        }
       });
       colGroup.addEventListener("mouseleave", hideRibbonTooltip);
 
@@ -1961,7 +1993,8 @@ renderRhythmModule = () => {
   datesRow.createSpan({ cls: "is-today-label", text: "Today" });
 
   const ringsGrid = rhythmEl.createDiv({ cls: "bento-rings-grid" });
-  const circumference = 2 * Math.PI * 15;
+  const ringGradUid = Math.random().toString(36).slice(2, 8);
+  const circumference = 2 * Math.PI * 17.5;
 
   for (const ring of metrics.rings) {
     const btn = ringsGrid.createEl("button", {
@@ -1976,31 +2009,80 @@ renderRhythmModule = () => {
 
     const ringSvg = document.createElementNS(svgNs, "svg");
     ringSvg.setAttribute("class", "bento-ring-svg");
-    ringSvg.setAttribute("viewBox", "0 0 38 38");
-    ringSvg.setAttribute("width", "38");
-    ringSvg.setAttribute("height", "38");
+    ringSvg.setAttribute("viewBox", "0 0 46 46");
+    ringSvg.setAttribute("width", "46");
+    ringSvg.setAttribute("height", "46");
     ringSvg.setAttribute("aria-hidden", "true");
+
+    const ringDefs = document.createElementNS(svgNs, "defs");
+    const glowGradId = `bento-ring-glow-${ringGradUid}-${ring.slug}`;
+    const arcGradId = `bento-ring-arc-${ringGradUid}-${ring.slug}`;
+
+    const glowGrad = document.createElementNS(svgNs, "radialGradient");
+    glowGrad.setAttribute("id", glowGradId);
+    glowGrad.setAttribute("cx", "50%");
+    glowGrad.setAttribute("cy", "50%");
+    glowGrad.setAttribute("r", "50%");
+    const glowStop0 = document.createElementNS(svgNs, "stop");
+    glowStop0.setAttribute("offset", "0%");
+    glowStop0.setAttribute("stop-color", `var(--sphere-${ring.slug})`);
+    glowStop0.setAttribute("stop-opacity", ring.isZero || ring.isDormant ? "0.04" : "0.14");
+    const glowStop1 = document.createElementNS(svgNs, "stop");
+    glowStop1.setAttribute("offset", "100%");
+    glowStop1.setAttribute("stop-color", `var(--sphere-${ring.slug})`);
+    glowStop1.setAttribute("stop-opacity", "0");
+    glowGrad.appendChild(glowStop0);
+    glowGrad.appendChild(glowStop1);
+    ringDefs.appendChild(glowGrad);
+
+    const arcGrad = document.createElementNS(svgNs, "linearGradient");
+    arcGrad.setAttribute("id", arcGradId);
+    arcGrad.setAttribute("x1", "0%");
+    arcGrad.setAttribute("y1", "0%");
+    arcGrad.setAttribute("x2", "100%");
+    arcGrad.setAttribute("y2", "100%");
+    const arcStop0 = document.createElementNS(svgNs, "stop");
+    arcStop0.setAttribute("offset", "0%");
+    arcStop0.setAttribute("stop-color", `var(--sphere-${ring.slug}-hi)`);
+    arcStop0.setAttribute("stop-opacity", "1");
+    const arcStop1 = document.createElementNS(svgNs, "stop");
+    arcStop1.setAttribute("offset", "100%");
+    arcStop1.setAttribute("stop-color", `var(--sphere-${ring.slug})`);
+    arcStop1.setAttribute("stop-opacity", "1");
+    arcGrad.appendChild(arcStop0);
+    arcGrad.appendChild(arcStop1);
+    ringDefs.appendChild(arcGrad);
+    ringSvg.appendChild(ringDefs);
+
+    const glowDisc = document.createElementNS(svgNs, "circle");
+    glowDisc.setAttribute("class", "bento-ring-glow");
+    glowDisc.setAttribute("cx", "23");
+    glowDisc.setAttribute("cy", "23");
+    glowDisc.setAttribute("r", "15.5");
+    glowDisc.setAttribute("fill", `url(#${glowGradId})`);
+    ringSvg.appendChild(glowDisc);
 
     const halo = document.createElementNS(svgNs, "circle");
     halo.setAttribute("class", "bento-ring-halo");
-    halo.setAttribute("cx", "19");
-    halo.setAttribute("cy", "19");
-    halo.setAttribute("r", "17.2");
+    halo.setAttribute("cx", "23");
+    halo.setAttribute("cy", "23");
+    halo.setAttribute("r", "20.2");
     ringSvg.appendChild(halo);
 
     const track = document.createElementNS(svgNs, "circle");
     track.setAttribute("class", "bento-ring-track");
-    track.setAttribute("cx", "19");
-    track.setAttribute("cy", "19");
-    track.setAttribute("r", "15");
+    track.setAttribute("cx", "23");
+    track.setAttribute("cy", "23");
+    track.setAttribute("r", "17.5");
     ringSvg.appendChild(track);
 
     const arc = document.createElementNS(svgNs, "circle");
     arc.setAttribute("class", ring.isZero ? "bento-ring-arc is-zero" : "bento-ring-arc");
-    arc.setAttribute("cx", "19");
-    arc.setAttribute("cy", "19");
-    arc.setAttribute("r", "15");
-    arc.setAttribute("transform", "rotate(-90 19 19)");
+    arc.setAttribute("cx", "23");
+    arc.setAttribute("cy", "23");
+    arc.setAttribute("r", "17.5");
+    arc.setAttribute("transform", "rotate(-90 23 23)");
+    arc.setAttribute("stroke", `url(#${arcGradId})`);
     arc.setAttribute("stroke-dasharray", circumference.toFixed(2));
     arc.setAttribute("stroke-dashoffset", (circumference * (1 - ring.fillRatio)).toFixed(2));
     ringSvg.appendChild(arc);
@@ -2008,15 +2090,15 @@ renderRhythmModule = () => {
     if (ring.isNeverActive) {
       const dot = document.createElementNS(svgNs, "circle");
       dot.setAttribute("class", "bento-ring-dot");
-      dot.setAttribute("cx", "19");
-      dot.setAttribute("cy", "19");
+      dot.setAttribute("cx", "23");
+      dot.setAttribute("cy", "23");
       dot.setAttribute("r", "2.6");
       ringSvg.appendChild(dot);
     } else {
       const num = document.createElementNS(svgNs, "text");
       num.setAttribute("class", ring.isDormant ? "bento-ring-num is-muted" : "bento-ring-num");
-      num.setAttribute("x", "19");
-      num.setAttribute("y", "19.5");
+      num.setAttribute("x", "23");
+      num.setAttribute("y", "23.5");
       num.setAttribute("text-anchor", "middle");
       num.setAttribute("dominant-baseline", "central");
       num.textContent = ring.isDormant ? "0" : (ring.ringText || formatRingValue(ring.recentPts) || "<0.1");
@@ -2026,6 +2108,19 @@ renderRhythmModule = () => {
     btn.appendChild(ringSvg);
     btn.createSpan({ cls: "bento-ring-label", text: ring.label });
     btn.createSpan({ cls: "bento-ring-lv", text: `Lv.${ring.lv}` });
+
+    const setHoverSphere = () => {
+      rhythmEl.dataset.hoverSphere = ring.slug;
+    };
+    const clearHoverSphere = () => {
+      if (rhythmEl.dataset.hoverSphere === ring.slug) {
+        delete rhythmEl.dataset.hoverSphere;
+      }
+    };
+    btn.addEventListener("pointerenter", setHoverSphere);
+    btn.addEventListener("focusin", setHoverSphere);
+    btn.addEventListener("pointerleave", clearHoverSphere);
+    btn.addEventListener("focusout", clearHoverSphere);
 
     btn.addEventListener("click", (e) => {
       e.preventDefault();

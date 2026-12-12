@@ -250,6 +250,8 @@ const nestedBlurSelectors = [
   ".callout-content",
   ".bases-embed",
   ".bases-view",
+  ".bases-cards-item",
+  ".bases-table-container",
   ".lo-badge",
   ".bento-task-badge",
   ".bento-task-row",
@@ -421,9 +423,20 @@ for (const { selector, body } of extractCssRules(notesCssClean)) {
     propGuardFailed = true;
     fail("css.propertiesEditingGuard", `.area-hub Live Preview hides Properties: ${selector}`);
   }
+  if (
+    selector.includes(".note-campaign") &&
+    selector.includes(".markdown-source-view") &&
+    (
+      (selector.includes(".metadata-container") && /display\s*:\s*none\b/i.test(body)) ||
+      /--metadata-display-editing\s*:\s*none\b/i.test(body)
+    )
+  ) {
+    propGuardFailed = true;
+    fail("css.propertiesEditingGuard", `.note-campaign Live Preview hides Properties: ${selector}`);
+  }
 }
 if (!propGuardFailed) {
-  ok("css.propertiesEditingGuard: .note-project add button & .area-hub Live Preview Properties unblocked");
+  ok("css.propertiesEditingGuard: .note-project add button, .area-hub & .note-campaign Live Preview Properties unblocked");
 }
 const rtFiles = ["20-bento-home.css", "30-bases-clean.css", "40-lifeos-notes.css"];
 let rtFailed = false;
@@ -993,14 +1006,6 @@ const baseChecks = {
     "area.asFile().basename",
     "Reading",
     "Processed"
-  ],
-  "98_Bases/Related.base": [
-    "file.hasLink(this.file)",
-    "this.file.hasLink(file)",
-    "sphere_badge:",
-    "status_badge:",
-    "prio_badge:",
-    "area.asFile().basename"
   ]
 };
 for (const [rel, reqs] of Object.entries(baseChecks)) {
@@ -1059,7 +1064,7 @@ for (const rel of mdFilesToCheckEmbeds) {
     }
   }
 }
-ok("Projects.base, Area_Hub.base, Resources.base, Related.base formulas, sort, asLink & #View embeds verified");
+ok("Projects.base, Area_Hub.base, Resources.base formulas, sort, asLink & #View embeds verified");
 
 // 11b. Bases checks: kanbanGroupOrderNoNull, editableProjectProperties, displayName disambiguation & schema.priorityConsistency
 let kanbanFailed = false;
@@ -1218,7 +1223,7 @@ if (!startupMd.includes('dueValue ? `due: ${dueValue}` : "due:"')) {
   prioFailed = true;
   fail("schema.priorityConsistency", "startup-lifeos.md openProject must always emit due: field");
 }
-for (const baseRel of ["98_Bases/Area_Hub.base", "98_Bases/Projects.base", "98_Bases/Related.base"]) {
+for (const baseRel of ["98_Bases/Area_Hub.base", "98_Bases/Projects.base"]) {
   const bTxt = readRel(baseRel) || "";
   for (const p of CANONICAL_TASK_PRIORITIES) {
     if (!bTxt.includes(`priority == "${p}"`)) {
@@ -1288,12 +1293,14 @@ if (/^#\s+/m.test(tplDaily)) {
 for (const req of [
   "window.moment",
   "## Tasks",
-  "### Extra",
   "## Notes"
 ]) {
   if (!tplDaily.includes(req)) {
     fail("tpl-daily.md content", `Missing ${req}`);
   }
+}
+if (/^#{2,3}\s+Extra\b/im.test(tplDaily)) {
+  fail("tpl-daily.md forbidden", "Forbidden Extra subsection heading in tpl-daily.md");
 }
 for (const forbidden of ["[[00_Home|Главная]]", "## Фокус дня", "## Заметки дня", "## Итог вечера"]) {
   if (tplDaily.includes(forbidden)) {
@@ -1310,16 +1317,19 @@ if (!notesCssDailyNavSrc.includes("lifeos-daily-nav")) {
 }
 ok("tpl-daily.md unified format & non-editable lifeos-daily-nav verified");
 
-// 14. Centralized Related.base, 1-word area aliases & disk tails
+// 14. Project notes hygiene (no Related.base / ## Related Notes), 1-word area aliases & disk tails
 const projectFiles = listRelFiles("02_Projects", ".md");
-const relatedUsers = [
+if (fs.existsSync(path.join(VAULT_ROOT, "98_Bases/Related.base"))) {
+  fail("98_Bases/Related.base", "Removed base file 98_Bases/Related.base still exists");
+}
+const projectTemplateAndNotes = [
   ...projectFiles,
   "99_Meta/Templates/tpl-project.md"
 ];
-for (const rel of relatedUsers) {
+for (const rel of projectTemplateAndNotes) {
   const txt = readRel(rel) || "";
-  if (!txt.includes("![[98_Bases/Related.base]]")) {
-    fail(`${rel} Related.base`, "Missing ![[98_Bases/Related.base]]");
+  if (txt.includes("Related.base") || /^##\s+Related Notes\s*$/im.test(txt)) {
+    fail(`${rel} Related Notes`, "Contains removed Related.base or ## Related Notes section");
   }
   if (/```base\b/.test(txt)) {
     fail(`${rel} local base block`, "Contains legacy inline ```base block");
@@ -1346,7 +1356,7 @@ for (const rel of listRelFiles("04_Daily", ".md")) {
     fail(`${rel} format`, "Contains duplicate H1 or legacy ## Inbox");
   }
 }
-ok("Related.base centralization, 1-word area aliases & disk cleanup verified");
+ok("Project notes hygiene (no Related.base), 1-word area aliases & disk cleanup verified");
 
 // 15. Obsidian & plugin configs (task-count, daily-notes, templater, workspaces, appearance fonts)
 const taskCountRaw = readRel(".obsidian/plugins/task-count/data.json");

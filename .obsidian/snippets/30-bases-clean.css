@@ -1317,6 +1317,361 @@ body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .
 }
 /* #endregion */
 
+/* #region 5d: Home Bento Cockpit Unification (Strictly Scoped to bento-projects & bento-resources) */
+
+/* Right Panel A: Projects (Tier-1 Recessed Tray + Dark-Glass Cards, 0 backdrop-filter) */
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-embed > .bases-view[data-view-type="cards"] {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  background-color: var(--bento-tray-bg);
+  background-image: var(--bento-tray-grad);
+  border: 1px solid var(--bento-tray-border);
+  box-shadow: var(--bento-tray-specular);
+  border-radius: var(--bento-tray-radius);
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-embed > .bases-view[data-view-type="cards"]:not(
+  :has(.bases-cards-group:not([style*="z-index: -1"]) .bases-cards-item:not([style*="z-index: -1"]))
+) {
+  justify-content: center;
+  align-items: center;
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-embed > .bases-view[data-view-type="cards"]:not(
+  :has(.bases-cards-group:not([style*="z-index: -1"]) .bases-cards-item:not([style*="z-index: -1"]))
+)::after {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 480;
+  line-height: 1.38;
+  text-shadow: var(--lifeos-text-shadow-body);
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]):not(:empty) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 4px 6px 12px;
+  box-sizing: border-box;
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]):not(:empty):not(
+  :has(> .bases-cards-item:not([style*="z-index: -1"]) ~ .bases-cards-item:not([style*="z-index: -1"]) ~ .bases-cards-item:not([style*="z-index: -1"]))
+) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@container home-bento (min-width: 780px) and (max-width: 1219px) {
+  .markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]):not(:empty) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-cards-item {
+  --card-sphere: var(--sphere-tech);
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-cards-item:has([data-sphere="tech"]) {
+  --card-sphere: var(--sphere-tech);
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-cards-item:has([data-sphere="career"]) {
+  --card-sphere: var(--sphere-career);
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-cards-item:has([data-sphere="health"]) {
+  --card-sphere: var(--sphere-health);
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-cards-item:has([data-sphere="hobby"]) {
+  --card-sphere: var(--sphere-hobby);
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-cards-item:has([data-sphere="life"]) {
+  --card-sphere: var(--sphere-life);
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]) > .bases-cards-item:not([style*="z-index: -1"]) {
+  background-color: rgba(15, 19, 34, 0.68);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(15, 19, 34, 0.08) 45%, rgba(9, 12, 22, 0.24) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 4px 14px -6px rgba(4, 6, 14, 0.55);
+  border-radius: 9px;
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]) > .bases-cards-item:not([style*="z-index: -1"])::after {
+  box-shadow:
+    0 10px 24px -8px rgba(4, 6, 14, 0.65),
+    0 0 0 1px color-mix(in oklch, var(--card-sphere) 24%, transparent),
+    inset 0 1px 0 color-mix(in oklch, var(--card-sphere) 22%, rgba(255, 255, 255, 0.12));
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]) .bases-cards-cover {
+  height: 68px !important;
+  min-height: 68px;
+  border-radius: 8px 8px 0 0;
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]):not(
+  :has(> .bases-cards-item:not([style*="z-index: -1"]) ~ .bases-cards-item:not([style*="z-index: -1"]) ~ .bases-cards-item:not([style*="z-index: -1"]))
+) .bases-cards-cover {
+  height: 96px !important;
+  min-height: 96px;
+}
+
+@media (max-height: 820px) {
+  .markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]) .bases-cards-cover {
+    height: 52px !important;
+    min-height: 52px;
+  }
+
+  .markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]):not(
+    :has(> .bases-cards-item:not([style*="z-index: -1"]) ~ .bases-cards-item:not([style*="z-index: -1"]) ~ .bases-cards-item:not([style*="z-index: -1"]))
+  ) .bases-cards-cover {
+    height: 76px !important;
+    min-height: 76px;
+  }
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-cards-cover::after {
+  background-image: linear-gradient(
+    180deg,
+    rgba(15, 19, 34, 0.04) 0%,
+    rgba(15, 19, 34, 0.14) 38%,
+    rgba(15, 19, 34, 0.54) 72%,
+    rgba(15, 19, 34, 0.86) 90%,
+    rgba(15, 19, 34, 0.98) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-cards-group:not([style*="z-index: -1"]) .bases-cards-property:is(.mod-title, [data-property="formula.card_title"]) .bases-cards-line {
+  display: block;
+  -webkit-line-clamp: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  height: 21px;
+  line-height: 21px;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.004em;
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-cards-group:not([style*="z-index: -1"]) .bh-meta-row {
+  flex-wrap: wrap;
+  overflow: visible;
+  gap: 4px;
+  min-height: 20px;
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bh-meta-row .lo-badge {
+  height: 19px;
+  padding: 0 6px;
+  gap: 4px;
+  border-radius: 6px;
+  font-size: 11px;
+  background-color: color-mix(in oklch, var(--lo-badge-accent) 11%, var(--bento-chip-bg));
+  border: 1px solid color-mix(in oklch, var(--lo-badge-accent) 28%, var(--bento-chip-border));
+  box-shadow: var(--bento-chip-specular);
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bh-meta-row .lo-badge[data-due="normal"] {
+  background-color: var(--bento-chip-bg);
+  border-color: var(--bento-chip-border);
+  padding-inline: 6px;
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bh-prog {
+  border-top: 1px solid var(--bento-tray-hairline);
+  padding-top: 6px;
+  gap: 7px;
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bh-prog-track {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bh-prog-fill {
+  background: var(--card-sphere);
+  box-shadow: 0 0 8px color-mix(in oklch, var(--card-sphere) 45%, transparent);
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bh-prog-val {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  color: rgba(186, 196, 230, 0.78);
+}
+
+@media (hover: hover) {
+  .markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]) > .bases-cards-item:not([style*="z-index: -1"]):hover {
+    transform: translateY(-1.5px) !important;
+    border-color: color-mix(in oklch, var(--card-sphere) 42%, rgba(255, 255, 255, 0.14));
+    background-color: rgba(19, 24, 42, 0.78);
+  }
+
+  .markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]) > .bases-cards-item:not([style*="z-index: -1"]):hover::after {
+    opacity: 1;
+  }
+}
+
+/* Right Panel B: Inbox Resources (Full-Height Tier-1 Tray + Clean Table + Tier-2 Chips) */
+.markdown-preview-view.home-bento .callout[data-callout="bento-resources"] > .callout-content .bases-embed > .bases-view[data-view-type="table"],
+.markdown-preview-view.home-bento .callout[data-callout="bento-resources"] > .callout-content .bases-embed > .bases-view[data-view-type="table"]:has(> .bases-table-container:empty),
+.markdown-preview-view.home-bento .callout[data-callout="bento-resources"] > .callout-content .bases-embed > .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)):has(
+  .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
+) {
+  --los-tbl-surface: transparent;
+  --los-tbl-border: var(--bento-tray-border);
+  --los-tbl-divider: var(--bento-tray-hairline);
+  --los-tbl-specular: transparent;
+  --los-tbl-shadow: none;
+  --los-tbl-zebra: transparent;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow: clip;
+  background-color: var(--bento-tray-bg);
+  background-image: var(--bento-tray-grad);
+  border: 1px solid var(--bento-tray-border);
+  box-shadow: var(--bento-tray-specular);
+  border-radius: var(--bento-tray-radius);
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] > .bases-table-container {
+  flex: 1 1 0;
+  min-height: 44px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: auto;
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"]:has(> .bases-table-container:empty) > .bases-thead,
+.markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)):has(
+  .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
+) > .bases-thead {
+  height: 0 !important;
+  min-height: 0;
+  opacity: 0;
+  border: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] > .bases-table-container:empty,
+.markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)):has(
+  .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
+) > .bases-table-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-height: 44px;
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] > .bases-table-container:empty::after,
+.markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"]:not(:has(.bases-tbody .bases-tr)):not(:has(.bases-group-heading)):has(
+  .bases-tbody:empty:is([style*="height: 0px"], [style*="height: 0;"], [style$="height: 0"])
+) > .bases-table-container::after {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  min-height: 40px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 480;
+  line-height: 1.38;
+  text-shadow: var(--lifeos-text-shadow-body);
+}
+
+body.theme-dark .markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] .bases-thead {
+  background-color: rgba(11, 15, 28, 0.36);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, transparent 100%);
+  border-bottom: 1px solid var(--bento-tray-hairline);
+}
+
+body.theme-dark .markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] .bases-tr > .bases-td:not(:first-child) {
+  border-inline-start: none;
+}
+
+.markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] .bases-tbody {
+  background-image: none;
+}
+
+body.theme-dark .markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] .bases-tbody > .bases-tr {
+  border-bottom: 1px solid var(--bento-tray-hairline);
+}
+
+@media (hover: hover) {
+  body.theme-dark .markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] .bases-tbody > .bases-tr:hover {
+    background-color: color-mix(in oklch, var(--los-row-accent) 8%, rgba(255, 255, 255, 0.025));
+    box-shadow: inset 2px 0 0 var(--los-row-accent);
+  }
+}
+
+body.theme-dark .markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] .lo-badge[data-sphere] {
+  height: 19px;
+  padding: 0 6px;
+  gap: 4px;
+  border-radius: 6px;
+  font-size: 11px;
+  background-color: color-mix(in oklch, var(--lo-badge-accent) 11%, var(--bento-chip-bg));
+  border-color: color-mix(in oklch, var(--lo-badge-accent) 28%, var(--bento-chip-border));
+  box-shadow: var(--bento-chip-specular);
+}
+
+body.theme-dark .markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] .bases-thead .bases-td[data-property="formula.days_in_inbox"] .bases-table-header,
+body.theme-dark .markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] .bases-thead .bases-td[data-property="formula.days_in_inbox"] .bases-table-header-label {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+body.theme-dark .markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] .bases-tbody .bases-td[data-property="formula.days_in_inbox"] > .bases-table-cell {
+  justify-content: flex-end;
+  text-align: right;
+  padding-inline: 8px 10px;
+}
+
+body.theme-dark .markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] .bases-tbody .bases-td[data-property="formula.days_in_inbox"] .bases-rendered-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 19px;
+  min-width: 28px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background-color: var(--bento-chip-bg);
+  border: 1px solid var(--bento-chip-border);
+  box-shadow: var(--bento-chip-specular);
+  font-family: var(--font-monospace);
+  font-size: 11px;
+  font-weight: 520;
+  line-height: 1;
+  color: rgba(214, 224, 250, 0.86);
+  text-align: right;
+  text-shadow: none;
+}
+
+body.theme-dark .markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] .bases-tbody .bases-td[data-property="formula.days_in_inbox"] .bases-rendered-value:not(:empty)::after {
+  content: "d";
+  opacity: 0.75;
+}
+/* #endregion */
+
 /* #region 6: Accessibility */
 @media (prefers-reduced-motion: reduce) {
   :is(.bases-view[data-view-name="Active Cards"], .home-bento .bases-view[data-view-type="cards"]) .bases-cards-item,
@@ -1364,6 +1719,20 @@ body.theme-dark :is(.bases-view[data-view-type="kanban"], .drag-reorder-ghost) .
     --bases-kanban-column-background: var(--lifeos-bg-base);
     --bases-kanban-card-background: var(--lifeos-bg-base);
     --lo-badge-alpha: 100%;
+  }
+
+  .markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-view[data-view-type="cards"] .bases-cards-group:not([style*="z-index: -1"]) > .bases-cards-item:not([style*="z-index: -1"]) {
+    background-color: var(--lifeos-bg-elev);
+    background-image: none;
+  }
+
+  .markdown-preview-view.home-bento .callout[data-callout="bento-projects"] .bases-cards-cover::after {
+    background-image: linear-gradient(180deg, transparent 40%, var(--lifeos-bg-elev) 100%);
+  }
+
+  body.theme-dark .markdown-preview-view.home-bento .callout[data-callout="bento-resources"] .bases-view[data-view-type="table"] .bases-thead {
+    background-color: var(--lifeos-bg-deep);
+    background-image: none;
   }
 }
 /* #endregion */

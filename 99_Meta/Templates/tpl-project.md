@@ -65,7 +65,3 @@ await dv.view("99_Meta/Views/campaign-board");
 ```
 
 ## Tasks
-
-## Related Notes
-
-![[98_Bases/Related.base]]
