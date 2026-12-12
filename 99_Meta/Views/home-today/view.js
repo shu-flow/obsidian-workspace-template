@@ -1230,6 +1230,15 @@ const renderTaskList = (parentEl, items, { isCarryover = false } = {}) => {
     const main = row.createDiv({ cls: "bento-task-main" });
     const textSpan = main.createSpan({ cls: "bento-task-text" });
     renderTaskTextTo(textSpan, item.rawText);
+    const fullCleanText = textSpan.textContent.trim();
+    textSpan.addEventListener("mouseenter", () => {
+      if (textSpan.scrollHeight > textSpan.clientHeight + 1 && fullCleanText) {
+        textSpan.setAttribute("aria-label", fullCleanText);
+        textSpan.setAttribute("data-tooltip-position", "top");
+      } else {
+        textSpan.removeAttribute("aria-label");
+      }
+    });
 
     if (item.kind === "project" && item.projectTitle) {
       const projAttr = { "data-href": item.filePath, href: item.filePath };
@@ -1638,17 +1647,14 @@ renderRhythmModule = () => {
         "aria-pressed": isActive ? "true" : "false"
       }
     });
-    winBtn.addEventListener("click", () => {
+    winBtn.addEventListener("click", (e) => {
       if (rhythmWindow === winDays) return;
-      const shouldRestoreFocus = Boolean(
-        document.activeElement instanceof HTMLElement &&
-        document.activeElement.closest(".bento-win-switch") === winSwitch
-      );
+      const isKeyboardActivation = e.detail === 0;
       rhythmWindow = writeRhythmWindow(winDays);
       renderRhythmModule();
-      if (shouldRestoreFocus) {
+      if (isKeyboardActivation) {
         const nextBtn = rhythmEl.querySelector(`.bento-win-btn[data-win="${winDays}"]`);
-        if (nextBtn instanceof HTMLElement) nextBtn.focus();
+        if (nextBtn instanceof HTMLElement) nextBtn.focus({ preventScroll: true });
       }
     });
   }
@@ -2185,7 +2191,24 @@ const syncCardHeaderMeta = () => {
           action.onClick();
         });
       }
-      actionEl.textContent = "↗";
+      const svgNs = "http://www.w3.org/2000/svg";
+      const arrowSvg = document.createElementNS(svgNs, "svg");
+      arrowSvg.setAttribute("width", "13");
+      arrowSvg.setAttribute("height", "13");
+      arrowSvg.setAttribute("viewBox", "0 0 24 24");
+      arrowSvg.setAttribute("fill", "none");
+      arrowSvg.setAttribute("stroke", "currentColor");
+      arrowSvg.setAttribute("stroke-width", "2");
+      arrowSvg.setAttribute("stroke-linecap", "round");
+      arrowSvg.setAttribute("stroke-linejoin", "round");
+      arrowSvg.setAttribute("aria-hidden", "true");
+      const arrowHead = document.createElementNS(svgNs, "path");
+      arrowHead.setAttribute("d", "M7 7h10v10");
+      const arrowShaft = document.createElementNS(svgNs, "path");
+      arrowShaft.setAttribute("d", "M7 17 17 7");
+      arrowSvg.appendChild(arrowHead);
+      arrowSvg.appendChild(arrowShaft);
+      actionEl.appendChild(arrowSvg);
       actionEl.setAttribute("aria-label", action.label);
       actionEl.setAttribute("data-tooltip-position", "top");
       rightWrap.appendChild(actionEl);
