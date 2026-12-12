@@ -1460,6 +1460,7 @@ ok("Obsidian configs (task-count, daily-notes Single Owner, workspaces, appearan
   const studyTokenRe = /\bstudy\b/i;
   const studyCleanFiles = [
     "AGENTS.md",
+    ...(fs.existsSync(path.join(VAULT_ROOT, "README.md")) ? ["README.md"] : []),
     ...listRelFiles("01_Areas", ".md"),
     ...walkRelFiles("98_Bases"),
     ...walkRelFiles("99_Meta/Templates"),
@@ -1483,9 +1484,10 @@ ok("Obsidian configs (task-count, daily-notes Single Owner, workspaces, appearan
   const cyrillicRe = /[А-Яа-яЁё]/;
   const systemFiles = [
     "AGENTS.md",
+    ...(fs.existsSync(path.join(VAULT_ROOT, "README.md")) ? ["README.md"] : []),
     "00_Home.md",
     ".gitattributes",
-    ".stignore-shared",
+    ...(fs.existsSync(path.join(VAULT_ROOT, ".stignore-shared")) ? [".stignore-shared"] : []),
     ...listRelFiles("01_Areas", ".md"),
     ...walkRelFiles("98_Bases"),
     ...walkRelFiles("99_Meta/Templates"),

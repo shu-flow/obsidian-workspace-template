@@ -18,6 +18,7 @@
 .obsidian/cache
 .obsidian/plugins/*/main.js
 .obsidian/plugins/*/styles.css
+.obsidian/plugins/*/manifest.json
 .obsidian*/plugins/*/data.json.bak
 .obsidian*/plugins/**/cache/
 .obsidian*/plugins/**/*.log

@@ -6,8 +6,8 @@
 /* #region 1: Font Stack, Rendering & Micro-Shadow Tokens */
 body.theme-dark {
   /* Native Obsidian font cascade (local Variable fonts) */
-  --font-interface-override: "IBM Plex Sans Var", "IBM Plex Sans", "Segoe UI", sans-serif;
-  --font-text-override: "IBM Plex Sans Var", "IBM Plex Sans", "Segoe UI", sans-serif;
+  --font-interface-override: "IBM Plex Sans Var", "IBM Plex Sans", "Segoe UI Variable", "Segoe UI", sans-serif;
+  --font-text-override: "IBM Plex Sans Var", "IBM Plex Sans", "Segoe UI Variable", "Segoe UI", sans-serif;
   --font-monospace-override: "IBM Plex Mono Var", "IBM Plex Mono", "Cascadia Mono", monospace;
   --font-interface: var(--font-interface-override);
   --font-text: var(--font-text-override);

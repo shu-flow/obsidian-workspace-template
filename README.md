@@ -1,32 +1,55 @@
-# Obsidian LifeOS Workspace
+# Obsidian Workspace Template
 
-A local-first desktop LifeOS workspace template built on vanilla Obsidian Default Dark with 0 external themes, 0 network requests, and only 3 lightweight community plugins (`Dataview`, `Templater`, `Task Count`) alongside core `Obsidian Bases`.
+A local-first desktop workspace system built on vanilla Obsidian Default Dark — **0** external themes, **0** network requests, **3** lightweight community plugins (`Dataview`, `Templater`, `Task Count`) alongside core `Obsidian Bases`, four zero-dependency JavaScript views, and a **42-check Node.js regression validator**.
 
 ![Obsidian LifeOS Dashboard](./assets/dashboard.png)
 
+## Engineering Highlights
+
+- **Declarative Cockpit & Single Shared Runtime:** A 22-line `00_Home.md` Bento cockpit delegates rendering to 4 zero-dependency JS views (`home-header`, `home-today`, `area-header`, `campaign-board`) backed by a single shared runtime (`window.__lifeos` in `99_Meta/Templates/startup-lifeos.md`) with folder-independent Auto-Reading View for hubs and project campaigns.
+- **Deterministic Regression Validator:** `99_Meta/Scripts/validate-lifeos.mjs` (**42/42 checks** across 19 groups) verifies JS syntax, DOM/SVG invariants, Bases YAML schemas, CSS specificity and optics budgets, Web Clipper JSON sync, and strict English/ASCII i18n hygiene (`i18n.zeroCyrillic`).
+- **Scoped OKLCH CSS Architecture:** Six ordered snippets (`.obsidian/snippets/00-` through `40-`) governed by enforced `!important` budget caps (`0` in `00-wallpaper.css`, `10-lifeos-core.css`, `15-lifeos-typography.css`, and `40-lifeos-notes.css`; `<= 15` in `20-bento-home.css`; `<= 85` in `30-bases-clean.css`) and `0` nested `backdrop-filter` rules.
+- **Machine-Readable Maintainer & Agent Contracts:** Explicit vault invariants, YAML schemas, and CSS/Bases rules documented in `AGENTS.md` and `.agents/rules/` so human maintainers and AI coding agents stay aligned without drift.
+
+## Workflow & Analytics
+
+- **5 Area Hubs:** Five life-sphere hubs (`Tech`, `Career`, `Health`, `Hobby`, `Life`) in `01_Areas/` powered by `98_Bases/Area_Hub.base` and local Tokyo Night WebP covers (`99_Meta/Covers/`).
+- **Unified Priority & Campaign System:** Daily `## Tasks` capture with inline `[P1]`–`[P4]` priorities and an interactive priority popover; projects in `02_Projects/` use `P1–P3` (`Critical / High / Medium`) YAML priorities, the `campaign-board/view.js` interactive cockpit, reactive `.cb-meta-row` chips, hidden Reading View Properties, and a 1-click `Edit` toggle.
+- **Rhythm & Progression Engine:** 28-day asymmetric EWMA `Rhythm` analytics paired with 5-sphere resonance rings and a 100-level piecewise `step-2000` curve (`resonanceCap: 5`, `dailyTargetPts: 1.8`, `3xP1/day` anti-inflation cap, and capped sphere-only Project XP strictly isolated from daily Rhythm).
+- **Headerless Daily Notes & Capture:** Full-height Daily Notes (`04_Daily/`) with a non-editable DOM masthead, pre-wired hotkeys (`Alt+D` Daily Notes, `Alt+T` New Task, `Alt+Left` / `Alt+Right` navigation), and Obsidian Web Clipper JSON presets (`99_Meta/WebClipper/`).
+
+## Repository Structure
+
+| Path | Role |
+| :--- | :--- |
+| `00_Home.md` | Declarative 22-line Bento dashboard entry point |
+| `01_Areas/` | 5 sphere hubs (`Tech`, `Career`, `Health`, `Hobby`, `Life`) |
+| `02_Projects/` .. `06_Archive/` | Clean content folders (`02_Projects`, `03_Resources`, `04_Daily`, `06_Archive`) preserved via `.gitkeep` |
+| `98_Bases/` | Core Bases schemas (`Area_Hub.base`, `Projects.base`, `Resources.base`) and `Weekly_Review.md` |
+| `99_Meta/Views/` | 4 zero-dependency DataviewJS views (`home-header`, `home-today`, `area-header`, `campaign-board`) |
+| `99_Meta/Scripts/validate-lifeos.mjs` | 42-check Node.js regression validator (zero npm dependencies) |
+| `99_Meta/Templates/` | Shared startup runtime (`startup-lifeos.md`), daily/project templates, and task dispatcher |
+| `99_Meta/WebClipper/` | Pre-configured JSON templates for Web, YouTube, and GitHub capture |
+| `99_Meta/Covers/` & `Audit_Attachments.md` | Local WebP sphere covers (`<= 100 KB` each) and attachment hygiene audit view |
+| `.obsidian/` | Pre-wired appearance, hotkeys, plugin `data.json` configs, and 6 CSS snippets (`00-`..`40-`) |
+| `AGENTS.md` & `.agents/rules/` | Machine-readable architecture contracts for maintainers and AI agents |
+
 ## Target Environment
 
-- **Platform:** Windows 11 Desktop (`1920x1080 @ 100%`)
+- **Platform:** Windows 11 Desktop (`1920x1080 @ 100%`) — desktop-only scope
 - **Obsidian:** `1.15.1+`, Default Dark theme, English UI
-- **Scope:** Desktop only; mobile layouts and third-party themes are out of scope.
-
-## Architecture & Key Features
-
-- **Declarative Bento Dashboard:** A 22-line `00_Home.md` dashboard delegating UI rendering to standalone JS views (`99_Meta/Views/home-header/view.js`, `99_Meta/Views/home-today/view.js`) and a single shared runtime (`window.__lifeos` in `99_Meta/Templates/startup-lifeos.md`).
-- **Unified Priority System:** Inline `[P1]`–`[P4]` task priorities styled with vivid OKLCH tokens plus an interactive priority/section popover, paired with canonical `Critical / High / Medium / Low` YAML priorities across projects and Bases.
-- **Progression & Rhythm Analytics:** 100-level piecewise progression (`step-2000` curve with `200/600/1200/2000` tier milestones, `resonanceCap: 5`, weighted `P1=1.0 / P2=0.60 / P3=0.25 / P4=0.10` points, `3xP1/day` anti-inflation cap) combined with asymmetric 28-day EWMA `Rhythm` analytics and 6-sphere resonance rings.
-- **6 Area Hubs & Daily Notes:** Six sphere hubs (`01_Areas/`: Tech, Career, Study, Health, Hobby, Life) powered by `Obsidian Bases` (`98_Bases/`) and custom Tokyo Night WebP covers (`99_Meta/Covers/`), alongside headerless full-height Daily Notes (`04_Daily/`) featuring a non-editable DOM masthead (live `done/total` progress counter and contextual `<- Yesterday` / `Today` / `Tomorrow ->` navigation) and `Tasks` / `Notes` sections.
-- **Modular OKLCH CSS Layer:** Six ordered snippets (`.obsidian/snippets/00-` through `40-`) governed by strict `!important` budgets (`0` in core/typography/notes, `11/15` in Bento, `35/85` in Bases) and 0 nested `backdrop-filter` rules.
-- **Built-In Regression Validator:** `99_Meta/Scripts/validate-lifeos.mjs` (**40/40 checks**) enforces JS syntax, DOM/CSS invariants, Bases schema integrity, and strict zero-Cyrillic hygiene (`i18n.zeroCyrillic`).
+- **Runtime:** Node.js `18+` (for running the validator)
+- **Fonts & Background:** Optional `IBM Plex Sans / Mono Variable` fonts with graceful `Segoe UI Variable` / `Cascadia Mono` fallback. `00-wallpaper.css` embeds an offline WebP background; disable that snippet in Obsidian Settings if you want to customize or remove the wallpaper.
 
 ## Quick Start
 
 1. Click **Use this template** on GitHub (or clone this repository locally).
 2. Open the folder as a Vault in **Obsidian 1.15.1+** with **English UI** and **Default Dark** theme.
-3. Enable **Community Plugins** and install `Dataview`, `Templater`, and `Task Count` (all plugin `data.json` configurations and hotkeys are pre-wired).
-4. Reload Obsidian so `startup-lifeos.md` initializes `window.__lifeos`.
-5. Open `00_Home.md` in **Reading View** and run the validator from the vault root to verify your setup:
-   ```powershell
+3. Disable **Restricted Mode** under *Settings -> Community plugins* and install `Dataview`, `Templater`, and `Task Count` (all plugin `data.json` configs and hotkeys are pre-wired).
+4. Reload Obsidian (`Ctrl+R`) so `99_Meta/Templates/startup-lifeos.md` initializes `window.__lifeos`.
+5. Open `00_Home.md` in **Reading View** (`Ctrl+E`; Area Hubs and project notes auto-switch to Reading View).
+6. Run the regression validator from the vault root to verify your setup:
+   ```sh
    node 99_Meta/Scripts/validate-lifeos.mjs
    ```
 
